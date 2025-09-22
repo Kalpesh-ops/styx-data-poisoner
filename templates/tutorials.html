@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tutorials - Styx</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo/logo.png') }}" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', sans-serif;
+    }
+    
+    body {
+      background: linear-gradient(135deg, #0F172A 0%, #020617 100%);
+      color: #E2E8F0;
+      overflow-x: hidden;
+    }
+    
+    .glass {
+      background: rgba(15, 23, 42, 0.7);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    .gradient-text {
+      background: linear-gradient(90deg, #3B82F6 0%, #8B5CF6 50%, #0EA5E9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .nav-link {
+      position: relative;
+      transition: color 0.3s ease;
+    }
+    
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      bottom: -5px;
+      left: 0;
+      width: 0;
+      height: 2px;
+      background: linear-gradient(90deg, #3B82F6 0%, #8B5CF6 100%);
+      transition: width 0.3s ease;
+    }
+    
+    .nav-link:hover::after {
+      width: 100%;
+    }
+    
+    .tutorial-card {
+      transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+    
+    .tutorial-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      border-color: #3B82F6;
+    }
+    
+    .modal-backdrop {
+      background: rgba(0, 0, 0, 0.6);
+    }
+    
+    .btn-action {
+      transition: all 0.3s ease;
+    }
+    
+    .btn-action:hover {
+      transform: translateY(-2px);
+      filter: brightness(110%);
+    }
+    
+    .btn-primary {
+      background: linear-gradient(90deg, #3B82F6 0%, #2563EB 100%);
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+  <!-- Header -->
+  <header class="glass fixed top-0 w-full z-50 py-4 px-8 flex justify-between items-center">
+    <div class="flex items-center space-x-10">
+      <div class="flex items-center space-x-3">
+        <img src="{{ url_for('static', filename='logo/logo.png') }}" alt="Styx Logo" class="w-10 h-10 rounded-full">
+        <a href="{{ url_for('index') }}" class="text-xl font-bold gradient-text">Styx</a>
+      </div>
+      
+      <nav class="hidden md:flex space-x-8">
+        <a href="{{ url_for('dashboard') }}" class="nav-link text-gray-300 hover:text-white">Dashboard</a>
+        <a href="{{ url_for('tutorials') }}" class="nav-link text-white font-medium">Tutorials</a>
+        <a href="{{ url_for('image_poisoning') }}" class="nav-link text-gray-300 hover:text-white">Image Poison</a>
+        <a href="{{ url_for('watermark_detection') }}" class="nav-link text-gray-300 hover:text-white">Watermark Detection</a>
+        <a href="{{ url_for('forensics_dashboard') }}" class="nav-link text-gray-300 hover:text-white">Forensics</a>
+      </nav>
+    </div>
+    
+    <div class="flex items-center space-x-4">
+      <button onclick="showModal('loginModal')" class="px-4 py-2 text-gray-300 hover:text-white">Login</button>
+      <button onclick="showModal('registerModal')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-md text-white font-medium">Register</button>
+    </div>
+  </header>
+
+  <main class="pt-24 pb-12 px-8">
+    <div class="max-w-5xl mx-auto">
+      <section class="py-8 text-center">
+        <h1 class="text-3xl md:text-4xl font-bold mb-4 gradient-text">Styx Learning Hub</h1>
+        <p class="text-xl text-gray-400 max-w-3xl mx-auto">Master the art of digital privacy. Choose a tutorial below to learn how to get the most out of Styx and protect your online identity.</p>
+      </section>
+
+      <section id="tutorials-list" class="flex flex-col gap-6 mt-8">
+        <a href="./tutorial/tutorial-getting-started.html" class="tutorial-card glass rounded-xl p-6 flex gap-6 items-start w-full hover:bg-slate-800">
+          <div class="w-16 h-16 rounded-lg bg-blue-900/30 flex items-center justify-center flex-shrink-0">
+            <i class="fas fa-bolt text-blue-400 text-2xl"></i>
+          </div>
+          <div class="flex-1">
+            <h3 class="text-white text-xl font-bold mb-2">Getting Started</h3>
+            <p class="text-gray-400">Learn the core concepts of data poisoning and how to use the main features of your Styx dashboard.</p>
+            <div class="mt-3 text-blue-400 font-semibold">Start Learning →</div>
+          </div>
+        </a>
+
+        <a href="./tutorial/tutorial-advanced_tactics.html" class="tutorial-card glass rounded-xl p-6 flex gap-6 items-start w-full hover:bg-slate-800">
+          <div class="w-16 h-16 rounded-lg bg-purple-900/30 flex items-center justify-center flex-shrink-0">
+            <i class="fas fa-chess-knight text-purple-400 text-2xl"></i>
+          </div>
+          <div class="flex-1">
+            <h3 class="text-white text-xl font-bold mb-2">Advanced Tactics</h3>
+            <p class="text-gray-400">Unleash the full power of the Swarm Network, RL Agent, and Adversarial Image Poisoning features.</p>
+            <div class="mt-3 text-blue-400 font-semibold">Become an Expert →</div>
+          </div>
+        </a>
+
+        <a href="./tutorial/tutorial-legal_protection.html" class="tutorial-card glass rounded-xl p-6 flex gap-6 items-start w-full hover:bg-slate-800">
+          <div class="w-16 h-16 rounded-lg bg-green-900/30 flex items-center justify-center flex-shrink-0">
+            <i class="fas fa-shield-alt text-green-400 text-2xl"></i>
+          </div>
+          <div class="flex-1">
+            <h3 class="text-white text-xl font-bold mb-2">Legal Protection</h3>
+            <p class="text-gray-400">Understand your data rights under laws like GDPR and CCPA, and learn how to formally request data deletion.</p>
+            <div class="mt-3 text-blue-400 font-semibold">Know Your Rights →</div>
+          </div>
+        </a>
+      </section>
+    </div>
+  </main>
+
+  <!-- Login Modal -->
+  <div id="loginModal" class="modal-content fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-[#1c1f26] rounded-lg shadow-xl p-8 w-full max-w-md">
+      <h2 class="text-2xl font-bold text-center mb-6 text-white">Welcome Back to Styx</h2>
+      <form action="/login" method="post">
+        <div class="mb-4">
+          <label for="login-email" class="block text-sm font-medium text-gray-300">Email Address</label>
+          <input type="email" id="login-email" name="email" class="mt-1 block w-full px-3 py-2 border border-gray-600 rounded-md shadow-sm bg-[#293845] text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500" required>
+        </div>
+        <div class="mb-6">
+          <label for="login-password" class="block text-sm font-medium text-gray-300">Password</label>
+          <input type="password" id="login-password" name="password" class="mt-1 block w-full px-3 py-2 border border-gray-600 rounded-md shadow-sm bg-[#293845] text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500" required>
+        </div>
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition">Log In</button>
+      </form>
+      
+      <div class="mt-4 text-center text-sm">
+        <p class="text-gray-400">Don't have an account? <button onclick="hideModal('login-modal'); showModal('register-modal')" class="text-blue-400 hover:text-blue-300">Sign up here</button></p>
+      </div>
+      
+      <button onclick="hideModal('loginModal')" class="modal-close absolute top-4 right-4 text-gray-400 hover:text-white">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Register Modal -->
+  <div id="registerModal" class="modal-content fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-[#1c1f26] rounded-lg shadow-xl p-8 w-full max-w-md">
+      <h2 class="text-2xl font-bold text-center mb-6 text-white">Create Your Styx Account</h2>
+      <form action="/register" method="post">
+        <div class="grid grid-cols-2 gap-4 mb-4">
+          <div>
+            <label for="first-name" class="block text-sm font-medium text-gray-300">First Name</label>
+            <input type="text" id="first-name" name="first-name" class="mt-1 block w-full px-3 py-2 border border-gray-600 rounded-md shadow-sm bg-[#293845] text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500" required>
+          </div>
+          <div>
+            <label for="last-name" class="block text-sm font-medium text-gray-300">Last Name</label>
+            <input type="text" id="last-name" name="last-name" class="mt-1 block w-full px-3 py-2 border border-gray-600 rounded-md shadow-sm bg-[#293845] text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500" required>
+          </div>
+        </div>
+        <div class="mb-4">
+          <label for="reg-email" class="block text-sm font-medium text-gray-300">Email Address</label>
+          <input type="email" id="reg-email" name="reg-email" class="mt-1 block w-full px-3 py-2 border border-gray-600 rounded-md shadow-sm bg-[#293845] text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500" required>
+        </div>
+        <div class="mb-6">
+          <label for="reg-password" class="block text-sm font-medium text-gray-300">Password</label>
+          <input type="password" id="reg-password" name="reg-password" class="mt-1 block w-full px-3 py-2 border border-gray-600 rounded-md shadow-sm bg-[#293845] text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500" required>
+        </div>
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition">Create Account</button>
+      </form>
+      
+      <button onclick="hideModal('registerModal')" class="modal-close absolute top-4 right-4 text-gray-400 hover:text-white">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    function showModal(id){ 
+      document.getElementById(id).classList.remove('hidden'); 
+    }
+    
+    function hideModal(id){ 
+      document.getElementById(id).classList.add('hidden'); 
+    }
+
+    function handleLogin(e){
+      e.preventDefault();
+      const email = e.target.querySelector('input[type="email"]').value;
+      console.log('login', email);
+      window.location.href = '/dashboard';
+    }
+
+    function handleRegister(e){
+      e.preventDefault();
+      const pwd = e.target.querySelectorAll('input[type="password"]');
+      if (pwd[0].value !== pwd[1].value){ 
+        alert('Passwords do not match'); 
+        return; 
+      }
+      window.location.href = '/dashboard';
+    }
+  </script>
+</body>
+</html>

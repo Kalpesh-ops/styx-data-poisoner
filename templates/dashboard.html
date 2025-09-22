@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Styx - Dashboard</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo/logo.png') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0F172A 0%, #020617 100%);
+            color: #E2E8F0;
+            overflow-x: hidden;
+        }
+        
+        .glass {
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .gradient-text {
+            background: linear-gradient(90deg, #3B82F6 0%, #8B5CF6 50%, #0EA5E9 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .nav-link {
+            position: relative;
+            transition: color 0.3s ease;
+        }
+        
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #3B82F6 0%, #8B5CF6 100%);
+            transition: width 0.3s ease;
+        }
+        
+        .nav-link:hover::after {
+            width: 100%;
+        }
+        
+        .btn-action {
+            transition: all 0.3s ease;
+        }
+        
+        .btn-action:hover {
+            transform: translateY(-2px);
+            filter: brightness(110%);
+        }
+        
+        .btn-active {
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+            border-color: #3B82F6;
+        }
+        
+        .terminal-window {
+            height: 20rem;
+            overflow-y: auto;
+        }
+        
+        .terminal-window::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .terminal-window::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 3px;
+        }
+        
+        .terminal-window::-webkit-scrollbar-thumb {
+            background: #3B82F6;
+            border-radius: 3px;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .status-active {
+            background-color: #10B981;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+        }
+        
+        .status-inactive {
+            background-color: #EF4444;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 250px;
+            width: 100%;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- Header from dash.html design -->
+    <header class="glass fixed top-0 w-full z-50 py-4 px-8 flex justify-between items-center">
+        <div class="flex items-center space-x-10">
+            <div class="flex items-center space-x-3">
+                <img src="{{ url_for('static', filename='logo/logo.png') }}" alt="Styx Logo" class="w-10 h-10 rounded-full">
+                <a href="{{ url_for('index') }}" class="text-xl font-bold gradient-text">Styx</a>
+            </div>
+            
+            <nav class="hidden md:flex space-x-8">
+                <a href="/dashboard" class="nav-link text-white font-medium">Dashboard</a>
+                <a href="/tutorials" class="nav-link text-gray-300 hover:text-white">Tutorials</a>
+                <a href="/image_poisoning" class="nav-link text-gray-300 hover:text-white">Image Poison</a>
+                <a href="/watermark_detection" class="nav-link text-gray-300 hover:text-white">Watermark Detection</a>
+                <a href="/forensics" class="nav-link text-gray-300 hover:text-white">Forensics</a>
+            </nav>
+        </div>
+        
+        <div class="flex items-center space-x-6">
+            <div class="welcome-message hidden md:block">
+                <span class="text-gray-300">Hi, </span>
+                <span class="username font-medium" id="username">{{ user.username }}</span>
+            </div>
+            
+            <div class="relative group">
+                <button class="control-button text-gray-300 hover:text-white">
+                    <i class="fas fa-user-circle text-xl"></i>
+                </button>
+                <div class="dropdown-menu absolute right-0 mt-2 w-48 glass rounded-lg shadow-xl py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300">
+                    <a href="/profile" class="block px-4 py-2 hover:bg-slate-800 text-sm">Edit Profile</a>
+                    <a href="/logout" class="block px-4 py-2 hover:bg-slate-800 text-sm text-red-400">Logout</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="pt-24 pb-12 px-8">
+        <div class="max-w-7xl mx-auto">
+            <!-- Welcome Section -->
+            <div class="mb-8">
+                <h1 class="text-3xl md:text-4xl font-bold mb-2">Dashboard</h1>
+                <div class="text-gray-400">
+                    <span class="font-awesome font-semibold text-lg">Welcome back, </span>
+                    <span class="user-display-name text-lg font-bold">{{ user.username }}</span><br>
+                    <span class="text-sm">Universal Traffic Analysis & Intelligent Response Poisoning</span>
+                </div>
+            </div>
+
+            <!-- System Control Panel -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                <!-- System-Wide Tunnel -->
+                <div class="glass rounded-xl p-6">
+                    <div class="flex items-center mb-4">
+                        <span class="status-indicator status-inactive" id="tunnel-status-indicator"></span>
+                        <h3 class="text-xl font-semibold">System-Wide Traffic Capture</h3>
+                        <span class="text-sm font-normal text-gray-400 ml-2">(Advanced)</span>
+                    </div>
+                    <p class="text-gray-400 mb-6 text-sm">Records ALL network traffic from your system for comprehensive feature extraction and intelligent poisoning.</p>
+                    <button id="toggle-tunnel-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg btn-action">
+                        <i class="fas fa-network-wired mr-2"></i>
+                        Start System-Wide Tunnel
+                    </button>
+                </div>
+
+                <!-- Protected Browser -->
+                <div class="glass rounded-xl p-6">
+                    <div class="flex items-center mb-4">
+                        <span class="status-indicator status-inactive" id="browser-status-indicator"></span>
+                        <h3 class="text-xl font-semibold">Protected Browser</h3>
+                        <span class="text-sm font-normal text-green-400 ml-2">(Recommended)</span>
+                    </div>
+                    <p class="text-gray-400 mb-6 text-sm">Launches isolated browser with traffic analysis and real-time poisoning capabilities.</p>
+                    <div class="flex gap-4">
+                        <select id="browser-select" class="flex-1 glass rounded-md px-3 py-3 text-white border border-gray-700 bg-slate-900">
+                            <option value="chromium">Chromium</option>
+                            <option value="firefox">Firefox</option>
+                            <option value="webkit">WebKit</option>
+                        </select>
+                        <button id="launch-browser-btn" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-lg btn-action">
+                            <i class="fas fa-rocket mr-2"></i>
+                            Launch
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Poisoning Campaign Control -->
+            <div class="glass rounded-xl p-6 mb-8">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center">
+                        <span class="status-indicator status-inactive" id="poison-status-indicator"></span>
+                        <h3 class="text-xl font-semibold">Intelligent Poisoning Campaign</h3>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-sm text-gray-400">Strategy Engine</div>
+                        <div class="font-medium" id="current-strategy">Standby</div>
+                    </div>
+                </div>
+                <p class="text-gray-400 mb-6 text-sm">Replays recorded traffic with intelligent poisoning applied. Uses semantic shift, parameter corruption, and feature flooding to maximize tracker confusion.</p>
+                
+                <div class="flex gap-4 items-end">
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-2">Duration (minutes)</label>
+                        <input type="number" id="poison-duration" value="30" min="5" max="120" class="glass rounded-md px-3 py-2 w-24 text-white border border-gray-700">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-2">Timing Pattern</label>
+                        <select id="timing-pattern" class="glass rounded-md px-3 py-2 text-white border border-gray-700">
+                            <option value="steady">Steady</option>
+                            <option value="burst">Burst</option>
+                            <option value="organic">Organic</option>
+                            <option value="random">Random</option>
+                        </select>
+                    </div>
+                    <button id="start-poisoning-btn" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-lg btn-action">
+                        <i class="fas fa-play mr-2"></i>
+                        Start Campaign
+                    </button>
+                </div>
+            </div>
+
+            <!-- Status Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                <div class="glass rounded-xl p-6">
+                    <h4 class="text-lg font-semibold mb-4">Traffic Analysis</h4>
+                    <div class="space-y-3">
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Total Requests:</span>
+                            <span class="status-value font-medium" id="total-requests">-</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Trackers Detected:</span>
+                            <span class="status-value font-medium" id="tracker-requests">-</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Poisonable:</span>
+                            <span class="status-value font-medium text-green-400" id="poisonable-requests">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass rounded-xl p-6">
+                    <h4 class="text-lg font-semibold mb-4">Poisoning Stats</h4>
+                    <div class="space-y-3">
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Requests Sent:</span>
+                            <span class="status-value font-medium" id="requests-sent">-</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Success Rate:</span>
+                            <span class="status-value font-medium text-green-400" id="success-rate">-</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Domains Hit:</span>
+                            <span class="status-value font-medium" id="domains-targeted">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass rounded-xl p-6">
+                    <h4 class="text-lg font-semibold mb-4">System Resources</h4>
+                    <div class="space-y-3">
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">CPU Usage:</span>
+                            <span class="status-value font-medium" id="cpu-usage">-</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Memory Usage:</span>
+                            <span class="status-value font-medium" id="memory-usage">-</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Status:</span>
+                            <span class="status-value font-medium text-blue-400" id="system-status">Monitoring</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass rounded-xl p-6">
+                    <h4 class="text-lg font-semibold mb-4">Confusion Index</h4>
+                    <div class="text-center">
+                        <div class="text-3xl font-bold gradient-text mb-2" id="chaos-score">--</div>
+                        <div class="text-sm text-gray-400">Tracker Disruption</div>
+                        <div class="mt-4">
+                            <div class="bg-slate-800 rounded-full h-2">
+                                <div class="bg-gradient-to-r from-blue-500 to-purple-500 h-full rounded-full transition-all duration-500" 
+                                     id="chaos-progress" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Terminal -->
+            <div class="glass rounded-xl overflow-hidden mb-8">
+                <div class="flex justify-between items-center px-6 py-4 border-b border-gray-800">
+                    <h3 class="text-lg font-semibold">System Activity Log</h3>
+                    <div class="flex space-x-2">
+                        <button class="terminal-control-btn px-3 py-1 text-sm glass rounded-md hover:bg-slate-800" id="clearTerminalBtn">
+                            <i class="fas fa-trash mr-1"></i>Clear
+                        </button>
+                        <button class="terminal-control-btn px-3 py-1 text-sm glass rounded-md hover:bg-slate-800" id="pauseTerminalBtn">
+                            <i class="fas fa-pause mr-1"></i>Pause
+                        </button>
+                    </div>
+                </div>
+                <div id="terminalWindow" class="p-6 font-mono text-sm bg-slate-900/50 terminal-window">
+                    <div id="terminalContent">
+                        <span class="text-blue-400">[System] Styx Feature-Space Poisoning System Ready</span><br>
+                        <span class="text-gray-400">[System] Waiting for traffic capture activation...</span><br>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+                <button class="glass rounded-lg py-3 px-4 hover:bg-slate-800 btn-action text-center" onclick="window.location.href='/image_poisoning'">
+                    <i class="fas fa-image text-xl mb-2 text-yellow-400"></i>
+                    <div class="text-sm font-medium">Poison Image</div>
+                </button>
+                <button class="glass rounded-lg py-3 px-4 hover:bg-slate-800 btn-action text-center" onclick="window.location.href='/watermark_detection'">
+                    <i class="fas fa-search text-xl mb-2 text-cyan-400"></i>
+                    <div class="text-sm font-medium">Detect Watermark</div>
+                </button>
+                <button class="glass rounded-lg py-3 px-4 hover:bg-slate-800 btn-action text-center" onclick="window.location.href='/forensics'">
+                    <i class="fas fa-chart-line text-xl mb-2 text-green-400"></i>
+                    <div class="text-sm font-medium">View Forensics</div>
+                </button>
+                <button class="glass rounded-lg py-3 px-4 hover:bg-slate-800 btn-action text-center" id="rotate-strategy-btn">
+                    <i class="fas fa-sync text-xl mb-2 text-purple-400"></i>
+                    <div class="text-sm font-medium">Rotate Strategy</div>
+                </button>
+                <button class="glass rounded-lg py-3 px-4 hover:bg-slate-800 btn-action text-center" id="export-data-btn">
+                    <i class="fas fa-download text-xl mb-2 text-blue-400"></i>
+                    <div class="text-sm font-medium">Export Data</div>
+                </button>
+                <button class="glass rounded-lg py-3 px-4 hover:bg-slate-800 btn-action text-center" id="system-shutdown-btn">
+                    <i class="fas fa-power-off text-xl mb-2 text-red-400"></i>
+                    <div class="text-sm font-medium">Shutdown</div>
+                </button>
+            </div>
+
+            <!-- Analytics Charts -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="glass rounded-xl p-6">
+                    <h4 class="text-lg font-semibold mb-4">Traffic Analysis Overview</h4>
+                    <div class="chart-container">
+                        <canvas id="trafficChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="glass rounded-xl p-6">
+                    <h4 class="text-lg font-semibold mb-4">Poisoning Effectiveness</h4>
+                    <div class="chart-container">
+                        <canvas id="effectivenessChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- JavaScript -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // --- SocketIO Setup ---
+            const socket = io();
+            const terminalContent = document.getElementById('terminalContent');
+            const terminalWindow = document.getElementById('terminalWindow');
+            let isPaused = false;
+
+            // UI Elements
+            const tunnelBtn = document.getElementById('toggle-tunnel-btn');
+            const launchBrowserBtn = document.getElementById('launch-browser-btn');
+            const browserSelect = document.getElementById('browser-select');
+            const startPoisoningBtn = document.getElementById('start-poisoning-btn');
+            const poisonDuration = document.getElementById('poison-duration');
+            const timingPattern = document.getElementById('timing-pattern');
+
+            // Status indicators
+            const tunnelIndicator = document.getElementById('tunnel-status-indicator');
+            const browserIndicator = document.getElementById('browser-status-indicator');
+            const poisonIndicator = document.getElementById('poison-status-indicator');
+
+            // --- SocketIO Event Handlers ---
+
+            socket.on('connect', () => {
+                addLog('[SocketIO] Connected to Styx backend', 'system');
+                
+                // Fetch the initial state immediately after connecting
+                fetch('/api/initial-status')
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Network response was not ok');
+                        }
+                        return response.json();
+                    })
+                    .then(initialStatus => {
+                        console.log("Fetched initial dashboard state:", initialStatus);
+                        // Use your existing function to populate the UI
+                        updateUI(initialStatus);
+                    })
+                    .catch(error => {
+                        console.error('Failed to fetch initial status:', error);
+                        addLog('Could not load initial dashboard data.', 'error');
+                    });
+            });
+
+            socket.on('system_log', (data) => {
+                if (!isPaused) {
+                    addLog(data.message, data.type || 'info');
+                }
+            });
+
+            socket.on('status_update', (status) => {
+                // This listener now handles all UI updates
+                updateUI(status);
+                
+                if (status.traffic_stats) {
+                    updateTrafficStats(status.traffic_stats);
+                    updateTrafficChart(status.traffic_stats);
+                }
+            });
+
+            // --- Logging Functions ---
+            function escapeHTML(str) {
+                const p = document.createElement('p');
+                p.textContent = str;
+                return p.innerHTML;
+            }
+
+            function addLog(message, type = 'info') {
+                const timestamp = new Date().toLocaleTimeString();
+                let logClass = 'text-gray-400';
+                if (type === 'system') logClass = 'text-blue-400 font-semibold';
+                if (type === 'success') logClass = 'text-green-400 font-semibold';
+                if (type === 'error') logClass = 'text-red-400 font-semibold';
+                if (type === 'warning') logClass = 'text-yellow-400 font-semibold';
+                if (type === 'highlight') logClass = 'text-cyan-400 font-semibold';
+
+                terminalContent.innerHTML += `<span class="text-gray-600">[${timestamp}]</span> <span class="${logClass}">${escapeHTML(message)}</span><br>`;
+                terminalWindow.scrollTop = terminalWindow.scrollHeight;
+            }
+
+            // --- UI Control Functions ---
+            function updateUI(status) {
+                // Update tunnel button and indicator
+                if (status.system_tunnel_active) {
+                    tunnelBtn.innerHTML = '<i class="fas fa-stop mr-2"></i>Stop System Tunnel';
+                    tunnelBtn.className = 'w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-lg btn-action btn-active';
+                    tunnelIndicator.className = 'status-indicator status-active';
+                } else {
+                    tunnelBtn.innerHTML = '<i class="fas fa-network-wired mr-2"></i>Start System-Wide Tunnel';
+                    tunnelBtn.className = 'w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg btn-action';
+                    tunnelIndicator.className = 'status-indicator status-inactive';
+                }
+
+                // Update browser button and indicator
+                if (status.protected_browser_active) {
+                    launchBrowserBtn.innerHTML = '<i class="fas fa-check mr-2"></i>Active';
+                    launchBrowserBtn.disabled = true;
+                    launchBrowserBtn.className = 'bg-green-600 text-white font-bold py-3 px-6 rounded-lg btn-active';
+                    browserIndicator.className = 'status-indicator status-active';
+                } else {
+                    launchBrowserBtn.innerHTML = '<i class="fas fa-rocket mr-2"></i>Launch';
+                    launchBrowserBtn.disabled = false;
+                    launchBrowserBtn.className = 'bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-lg btn-action';
+                    browserIndicator.className = 'status-indicator status-inactive';
+                }
+
+                // Update poisoning button and indicator
+                if (status.poisoning_campaign_active) {
+                    startPoisoningBtn.innerHTML = '<i class="fas fa-stop mr-2"></i>Stop Campaign';
+                    startPoisoningBtn.className = 'bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-8 rounded-lg btn-action btn-active';
+                    poisonIndicator.className = 'status-indicator status-active';
+                    document.getElementById('current-strategy').textContent = 'Running';
+                } else {
+                    startPoisoningBtn.innerHTML = '<i class="fas fa-play mr-2"></i>Start Campaign';
+                    startPoisoningBtn.className = 'bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-lg btn-action';
+                    poisonIndicator.className = 'status-indicator status-inactive';
+                    document.getElementById('current-strategy').textContent = 'Standby';
+                }
+
+                // Update system stats
+                if (status.cpu_usage !== undefined) {
+                    document.getElementById('cpu-usage').textContent = `${status.cpu_usage.toFixed(1)}%`;
+                }
+                if (status.memory_usage !== undefined) {
+                    document.getElementById('memory-usage').textContent = `${status.memory_usage.toFixed(1)}%`;
+                }
+
+                // Update traffic stats if available
+                if (status.traffic_stats) {
+                    updateTrafficStats(status.traffic_stats);
+                }
+
+                // Update poison stats if available
+                if (status.poison_stats) {
+                    console.log("Received poison_stats for charts:", status.poison_stats);
+                    updatePoisonStats(status.poison_stats);
+                    updateEffectivenessChart(status.poison_stats);
+                }
+            }
+
+            function updateTrafficStats(stats) {
+                if (stats.error) return;
+                
+                document.getElementById('total-requests').textContent = stats.total_requests || 0;
+                document.getElementById('tracker-requests').textContent = stats.tracker_requests || 0;
+                document.getElementById('poisonable-requests').textContent = stats.poisonable_requests || 0;
+            }
+
+            function updatePoisonStats(stats) {
+                if (stats.error) return;
+                
+                document.getElementById('requests-sent').textContent = stats.requests_replayed || 0;
+                const successRate = stats.requests_replayed > 0 ? 
+                    ((stats.successful_poisons / stats.requests_replayed) * 100).toFixed(1) : '0';
+                document.getElementById('success-rate').textContent = `${successRate}%`;
+                document.getElementById('domains-targeted').textContent = stats.domains_targeted || 0;
+                
+                // Update chaos score based on effectiveness
+                const chaosScore = Math.min(100, Math.round((stats.successful_poisons || 0) / 10));
+                document.getElementById('chaos-score').textContent = chaosScore;
+                document.getElementById('chaos-progress').style.width = `${chaosScore}%`;
+            }
+
+            // --- API Functions ---
+            async function apiPost(endpoint, body = {}) {
+                try {
+                    const response = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify(body)
+                    });
+                    return await response.json();
+                } catch (e) {
+                    return { status: 'error', message: 'Network request failed.' };
+                }
+            }
+
+            async function fetchStatus() {
+                try {
+                    const response = await fetch('/api/initial-status');
+                    if (!response.ok) {
+                        throw new Error(`Server responded with status: ${response.status}`);
+                    }
+                    const status = await response.json();
+                    console.log("Fetched dashboard state:", status);
+                    updateUI(status); // Update the entire UI with the new state
+                } catch (error) {
+                    console.error('Failed to fetch status:', error);
+                    addLog('Could not load initial dashboard data.', 'error');
+                }
+            }
+
+
+            // --- Event Listeners ---
+            tunnelBtn.addEventListener('click', async () => {
+                const isActive = tunnelBtn.textContent.includes('Stop');
+                const endpoint = isActive ? '/api/tunnel/stop' : '/api/tunnel/start';
+                addLog(`${isActive ? 'Stopping' : 'Starting'} system-wide tunnel...`, 'system');
+                const result = await apiPost(endpoint);
+                addLog(result.message, result.status);
+                setTimeout(fetchStatus, 1000);
+            });
+
+            launchBrowserBtn.addEventListener('click', async () => {
+                const browser = browserSelect.value;
+                addLog(`Launching ${browser} protected browser...`, 'system');
+                const result = await apiPost('/api/browser/launch', { browser });
+                addLog(result.message, result.status);
+                setTimeout(fetchStatus, 1000);
+            });
+
+            startPoisoningBtn.addEventListener('click', async () => {
+                const isActive = startPoisoningBtn.textContent.includes('Stop');
+                if (isActive) {
+                    addLog('Stopping poisoning campaign...', 'system');
+                    const result = await apiPost('/api/poisoning/stop');
+                    addLog(result.message, result.status);
+                } else {
+                    const duration = parseInt(poisonDuration.value);
+                    const timing = timingPattern.value;
+                    addLog(`Starting ${duration}-minute poisoning campaign with ${timing} timing...`, 'system');
+                    const result = await apiPost('/api/poisoning/start', { 
+                        duration_minutes: duration, 
+                        timing_pattern: timing 
+                    });
+                    addLog(result.message, result.status);
+                }
+                setTimeout(fetchStatus, 1000);
+            });
+
+            // Terminal controls
+            document.getElementById('clearTerminalBtn').addEventListener('click', () => {
+                terminalContent.innerHTML = '';
+                addLog('[System] Terminal cleared', 'system');
+            });
+
+            document.getElementById('pauseTerminalBtn').addEventListener('click', () => {
+                isPaused = !isPaused;
+                const btn = document.getElementById('pauseTerminalBtn');
+                if (isPaused) {
+                    btn.innerHTML = '<i class="fas fa-play mr-1"></i>Resume';
+                    addLog('[System] Terminal output paused', 'system');
+                } else {
+                    btn.innerHTML = '<i class="fas fa-pause mr-1"></i>Pause';
+                    addLog('[System] Terminal output resumed', 'system');
+                }
+            });
+
+            // Additional controls
+            document.getElementById('system-shutdown-btn').addEventListener('click', async () => {
+                if (confirm('Are you sure you want to shutdown all system services?')) {
+                    addLog('Shutting down all system services...', 'system');
+                    const result = await apiPost('/api/system/shutdown');
+                    addLog(result.message, result.status);
+                    setTimeout(fetchStatus, 2000);
+                }
+            });
+
+            // --- Charts Initialization ---
+            function initCharts() {
+                // Traffic Chart
+                const trafficCtx = document.getElementById('trafficChart').getContext('2d');
+                window.trafficChart = new Chart(trafficCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Tracker Requests', 'Regular Requests', 'Poisonable'],
+                        datasets: [{
+                            data: [0, 0, 0],
+                            backgroundColor: ['#EF4444', '#6B7280', '#10B981'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: { color: '#94a3b8', font: { size: 12 } }
+                            }
+                        }
+                    }
+                });
+
+                // Effectiveness Chart
+                const effectivenessCtx = document.getElementById('effectivenessChart').getContext('2d');
+                window.effectivenessChart = new Chart(effectivenessCtx, {
+                    type: 'line',
+                    data: {
+                        labels: [],
+                        datasets: [{
+                            label: 'Success Rate',
+                            data: [],
+                            borderColor: '#8B5CF6',
+                            backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 100,
+                                grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                                ticks: { color: '#94a3b8' }
+                            },
+                            x: {
+                                grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                                ticks: { color: '#94a3b8' }
+                            }
+                        }
+                    }
+                });
+
+                // Update charts periodically
+                function updateTrafficChart(stats) {
+                    if (!stats || stats.error || !window.trafficChart) {
+                        return;
+                    }
+
+                    const totalRequests = stats.total_requests || 0;
+                    const trackerRequests = stats.tracker_requests || 0;
+                    const poisonableRequests = stats.poisonable_requests || 0;
+
+                    const regularRequests = Math.max(0, totalRequests - trackerRequests);
+                    
+                    // Update the chart's dataset
+                    window.trafficChart.data.datasets[0].data = [
+                        trackerRequests,
+                        regularRequests,
+                        poisonableRequests
+                ];
+                    
+                    // Re-render the chart with the new data
+                    window.trafficChart.update();
+                }
+
+                // To store the history for the line chart
+                const effectivenessHistory = {
+                    labels: [],
+                    data: []
+                };
+                const MAX_HISTORY_POINTS = 20; // Show the last 20 data points
+
+                function updateEffectivenessChart(stats) {
+                    if (!stats || stats.error || !window.effectivenessChart) return;
+
+                    // Calculate current success rate
+                    const successRate = stats.requests_replayed > 0 
+                        ? ((stats.successful_poisons / stats.requests_replayed) * 100)
+                        : 0;
+
+                    // Add new data point to our history
+                    const timestamp = new Date().toLocaleTimeString();
+                    effectivenessHistory.labels.push(timestamp);
+                    effectivenessHistory.data.push(successRate.toFixed(1));
+
+                    // Limit the history to MAX_HISTORY_POINTS
+                    if (effectivenessHistory.labels.length > MAX_HISTORY_POINTS) {
+                        effectivenessHistory.labels.shift(); // Remove the oldest label
+                        effectivenessHistory.data.shift();   // Remove the oldest data point
+                    }
+
+                    // Update the chart's data and labels
+                    window.effectivenessChart.data.labels = effectivenessHistory.labels;
+                    window.effectivenessChart.data.datasets[0].data = effectivenessHistory.data;
+                    
+                    // Re-render the chart
+                    window.effectivenessChart.update();
+                }
+            }
+
+            // Initialize everything
+            initCharts();
+            fetchStatus();
+        });
+    </script>
+</body>
+</html>

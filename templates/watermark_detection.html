@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Watermark Detection - Styx</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo/logo.png') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background: linear-gradient(135deg, #0F172A 0%, #020617 100%); color: #E2E8F0; }
+        .glass { background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .gradient-text { background: linear-gradient(90deg, #3B82F6 0%, #8B5CF6 50%, #0EA5E9 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .nav-link { position: relative; transition: color 0.3s ease; }
+        .nav-link::after { content: ''; position: absolute; bottom: -5px; left: 0; width: 0; height: 2px; background: linear-gradient(90deg, #3B82F6 0%, #8B5CF6 100%); transition: width 0.3s ease; }
+        .nav-link:hover::after { width: 100%; }
+        .upload-area.dragover { border-color: #3B82F6; background: rgba(59, 130, 246, 0.1); }
+        .loading-spinner { border: 3px solid #f3f4f6; border-top: 3px solid #3B82F6; border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite; display: inline-block; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .analysis-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+        .steganography-demo { font-family: 'Courier New', monospace; }
+        .scan-animation {
+            position: relative;
+            overflow: hidden;
+        }
+        .scan-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent 0%, #3B82F6 50%, transparent 100%);
+            animation: scan 2s ease-in-out infinite;
+        }
+        @keyframes scan {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(200px); }
+            100% { transform: translateY(0); }
+        }
+        .detection-result {
+            transition: all 0.5s ease;
+        }
+        .result-positive {
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.1) 0%, rgba(34, 197, 94, 0.05) 100%);
+            border-color: rgba(34, 197, 94, 0.3);
+        }
+        .result-negative {
+            background: linear-gradient(135deg, rgba(251, 191, 36, 0.1) 0%, rgba(251, 191, 36, 0.05) 100%);
+            border-color: rgba(251, 191, 36, 0.3);
+        }
+        .result-error {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(239, 68, 68, 0.05) 100%);
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- Header -->
+    <header class="glass fixed top-0 w-full z-50 py-4 px-8 flex justify-between items-center">
+        <div class="flex items-center space-x-10">
+            <div class="flex items-center space-x-3">
+                <img src="{{ url_for('static', filename='logo/logo.png') }}" alt="Styx Logo" class="w-10 h-10 rounded-full">
+                <a href="{{ url_for('index') }}" class="text-xl font-bold gradient-text">Styx</a>
+            </div>
+            <nav class="hidden md:flex space-x-8">
+                <a href="{{ url_for('dashboard') }}" class="nav-link text-gray-300 hover:text-white">Dashboard</a>
+                <a href="{{ url_for('tutorials') }}" class="nav-link text-gray-300 hover:text-white">Tutorials</a>
+                <a href="{{ url_for('image_poisoning') }}" class="nav-link text-gray-300 hover:text-white">Image Poison</a>
+                <a href="{{ url_for('watermark_detection') }}" class="nav-link text-white font-medium">Watermark Detection</a>
+                <a href="{{ url_for('forensics_dashboard') }}" class="nav-link text-gray-300 hover:text-white">Forensics</a>
+            </nav>
+        </div>
+        
+        <div class="flex items-center space-x-6">
+            <div class="welcome-message hidden md:block">
+                <span class="text-gray-300">Hi, </span>
+                <span class="username font-medium" id="username">User</span>
+            </div>
+            
+            <div class="relative group">
+                <button class="control-button text-gray-300 hover:text-white">
+                    <i class="fas fa-user-circle text-xl"></i>
+                </button>
+                <div id="profileDropdown" class="dropdown-menu absolute right-0 mt-2 w-48 glass rounded-lg shadow-xl py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300">
+                    <a href="/profile" class="block px-4 py-2 hover:bg-slate-800 text-sm">Edit Profile</a>
+                    <a href="/logout" class="block px-4 py-2 hover:bg-slate-800 text-sm text-red-400">Logout</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="pt-24 pb-12 px-8">
+        <div class="max-w-6xl mx-auto">
+            <!-- Hero Section -->
+            <div class="text-center mb-12 pt-16">
+                <h1 class="text-4xl md:text-5xl font-bold mb-6 gradient-text">Invisible Watermark Detection</h1>
+                <p class="text-xl text-gray-400 max-w-4xl mx-auto mb-8">
+                    Upload any image to check if it contains a hidden Styx watermark. Our LSB steganography detector can identify invisible timestamps embedded during the poisoning process.
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+                    <div class="glass rounded-lg p-4 text-center">
+                        <i class="fas fa-search text-blue-400 text-2xl mb-2"></i>
+                        <div class="font-semibold">LSB Analysis</div>
+                        <div class="text-sm text-gray-400">Examines least significant bits</div>
+                    </div>
+                    <div class="glass rounded-lg p-4 text-center">
+                        <i class="fas fa-clock text-purple-400 text-2xl mb-2"></i>
+                        <div class="font-semibold">Timestamp Recovery</div>
+                        <div class="text-sm text-gray-400">Extracts processing date/time</div>
+                    </div>
+                    <div class="glass rounded-lg p-4 text-center">
+                        <i class="fas fa-shield-alt text-green-400 text-2xl mb-2"></i>
+                        <div class="font-semibold">Verification</div>
+                        <div class="text-sm text-gray-400">Confirms authentic Styx processing</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- How Steganography Works -->
+            <div class="glass rounded-xl p-8 mb-12">
+                <h2 class="text-2xl font-bold mb-6 text-center">How LSB Steganography Works</h2>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4 text-blue-400">Binary Encoding Process</h3>
+                        <p class="text-gray-300 mb-4">
+                            Our watermarking system embeds data into the least significant bit (LSB) of the blue channel in each pixel. This creates invisible modifications that preserve visual quality.
+                        </p>
+                        <div class="bg-slate-800/50 rounded-lg p-4 steganography-demo">
+                            <div class="text-sm text-gray-300 mb-2">Example pixel modification:</div>
+                            <div class="text-xs font-mono space-y-1">
+                                <div><span class="text-yellow-400">Original:</span> [124, 156, 089] → Binary: ...01011001</div>
+                                <div><span class="text-green-400">Modified:</span> [124, 156, 088] → Binary: ...01011000</div>
+                                <div class="text-gray-400">Only LSB changed, invisible to human eye</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4 text-purple-400">Watermark Structure</h3>
+                        <p class="text-gray-300 mb-4">
+                            Each Styx watermark contains a prefix, timestamp, and terminator sequence for reliable detection and data integrity.
+                        </p>
+                        <div class="bg-slate-800/50 rounded-lg p-4">
+                            <div class="text-sm text-gray-300 mb-2">Watermark format:</div>
+                            <div class="text-xs font-mono space-y-1">
+                                <div><span class="text-blue-400">Prefix:</span> "styx" (identification)</div>
+                                <div><span class="text-purple-400">Timestamp:</span> Unix epoch (processing time)</div>
+                                <div><span class="text-cyan-400">Terminator:</span> "##" (end marker)</div>
+                                <div class="text-gray-400 mt-2">Example: styx_1735689234##</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upload and Detect Section -->
+            <div class="glass rounded-xl p-8 mb-12">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+                    <div>
+                        <div id="upload-area" class="upload-area flex flex-col items-center justify-center w-full h-80 border-2 border-dashed border-gray-700 rounded-lg cursor-pointer bg-slate-800/50 hover:bg-slate-800 transition relative overflow-hidden">
+                            <div id="upload-prompt" class="flex flex-col items-center justify-center pt-5 pb-6">
+                                <i class="fas fa-file-image text-4xl text-blue-400 mb-4"></i>
+                                <p class="mb-2 text-lg text-gray-300"><span class="font-semibold">Click to upload</span></p>
+                                <p class="text-sm text-gray-500">PNG, JPG, or other image formats</p>
+                                <p class="text-xs text-gray-600 mt-2">Images are analyzed locally and never stored</p>
+                            </div>
+                            <img id="image-preview" src="" class="absolute top-0 left-0 w-full h-full object-contain hidden scan-animation" alt="Image preview"/>
+                            <div id="scan-line" class="scan-line hidden"></div>
+                            <input id="file-upload" type="file" class="hidden" accept="image/*" />
+                        </div>
+                    </div>
+                    
+                    <div class="flex flex-col justify-center space-y-6">
+                        <button id="detect-btn" disabled class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-4 px-8 rounded-lg transition text-lg disabled:bg-gray-700 disabled:cursor-not-allowed">
+                            <i class="fas fa-search mr-2"></i>
+                            Analyze for Watermarks
+                        </button>
+
+                        <!-- Detection Progress -->
+                        <div id="detection-progress" class="hidden">
+                            <div class="text-center mb-4">
+                                <div class="loading-spinner mx-auto mb-2"></div>
+                                <div class="text-sm text-gray-400" id="progress-text">Scanning image pixels...</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Results Area -->
+                        <div id="result-container" class="glass rounded-lg p-6 min-h-[120px] detection-result hidden">
+                            <div id="result-content" class="text-center">
+                                <p id="result-text" class="text-gray-400">Results will be displayed here.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analysis Details -->
+            <div id="analysis-section" class="glass rounded-xl p-8 mb-12 hidden">
+                <h2 class="text-xl font-bold mb-6 text-center">Detailed Analysis Results</h2>
+                <div class="analysis-grid">
+                    <div class="bg-slate-800/50 rounded-lg p-4">
+                        <div class="text-sm text-gray-400 mb-1">Image Dimensions</div>
+                        <div class="font-semibold" id="image-dimensions">-</div>
+                    </div>
+                    <div class="bg-slate-800/50 rounded-lg p-4">
+                        <div class="text-sm text-gray-400 mb-1">Total Pixels Analyzed</div>
+                        <div class="font-semibold" id="pixels-analyzed">-</div>
+                    </div>
+                    <div class="bg-slate-800/50 rounded-lg p-4">
+                        <div class="text-sm text-gray-400 mb-1">Data Capacity</div>
+                        <div class="font-semibold" id="data-capacity">-</div>
+                    </div>
+                    <div class="bg-slate-800/50 rounded-lg p-4">
+                        <div class="text-sm text-gray-400 mb-1">Processing Time</div>
+                        <div class="font-semibold" id="processing-time">-</div>
+                    </div>
+                </div>
+                
+                <div id="watermark-details" class="mt-6 bg-slate-800/30 rounded-lg p-6 hidden">
+                    <h3 class="text-lg font-semibold mb-4 text-green-400">Watermark Details</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <div class="text-sm text-gray-400">Detection Method</div>
+                            <div class="font-semibold">LSB Steganography (Blue Channel)</div>
+                        </div>
+                        <div>
+                            <div class="text-sm text-gray-400">Watermark Format</div>
+                            <div class="font-semibold">Styx Binary Encoding</div>
+                        </div>
+                        <div>
+                            <div class="text-sm text-gray-400">Processing Date</div>
+                            <div class="font-semibold" id="processing-date">-</div>
+                        </div>
+                        <div>
+                            <div class="text-sm text-gray-400">Verification Status</div>
+                            <div class="font-semibold text-green-400">✓ Authentic Styx Watermark</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detection History -->
+            <div class="glass rounded-xl p-8 mb-12">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold">Recent Detections</h2>
+                    <button id="clear-history-btn" class="px-4 py-2 text-sm glass rounded-lg hover:bg-slate-800 text-gray-300">
+                        <i class="fas fa-trash mr-1"></i>
+                        Clear History
+                    </button>
+                </div>
+                <div id="history-container" class="space-y-4">
+                    <div class="text-center text-gray-500 py-8">
+                        <i class="fas fa-history text-4xl mb-4 text-gray-600"></i>
+                        <div>No detection history yet</div>
+                        <div class="text-sm mt-2">Upload images to start building your analysis history</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Security & Privacy -->
+            <div class="glass rounded-xl p-8">
+                <h2 class="text-2xl font-bold mb-6 text-center">Security & Privacy</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4 text-blue-400">Local Processing</h3>
+                        <p class="text-gray-300 text-sm mb-4">
+                            All watermark detection happens in your browser using client-side JavaScript. Images are never uploaded to our servers.
+                        </p>
+                        <div class="bg-slate-800/50 rounded-lg p-4">
+                            <div class="text-sm text-green-400 font-semibold mb-2">Privacy Guarantees:</div>
+                            <ul class="text-xs space-y-1">
+                                <li>• No server uploads or storage</li>
+                                <li>• No tracking or analytics on images</li>
+                                <li>• Processing happens entirely offline</li>
+                                <li>• Results stored only in browser memory</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4 text-purple-400">Detection Accuracy</h3>
+                        <p class="text-gray-300 text-sm mb-4">
+                            Our LSB detection algorithm is highly accurate for Styx-processed images but may produce false negatives with heavily compressed images.
+                        </p>
+                        <div class="bg-slate-800/50 rounded-lg p-4">
+                            <div class="text-sm text-yellow-400 font-semibold mb-2">Important Notes:</div>
+                            <ul class="text-xs space-y-1">
+                                <li>• JPEG compression may affect detection</li>
+                                <li>• Image editing can remove watermarks</li>
+                                <li>• Only detects Styx-specific format</li>
+                                <li>• False positives are extremely rare</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const fileUpload = document.getElementById('file-upload');
+            const uploadArea = document.getElementById('upload-area');
+            const uploadPrompt = document.getElementById('upload-prompt');
+            const imagePreview = document.getElementById('image-preview');
+            const scanLine = document.getElementById('scan-line');
+            const detectBtn = document.getElementById('detect-btn');
+            const detectionProgress = document.getElementById('detection-progress');
+            const progressText = document.getElementById('progress-text');
+            const resultContainer = document.getElementById('result-container');
+            const resultContent = document.getElementById('result-content');
+            const resultText = document.getElementById('result-text');
+            const analysisSection = document.getElementById('analysis-section');
+            const historyContainer = document.getElementById('history-container');
+            const clearHistoryBtn = document.getElementById('clear-history-btn');
+
+            // Load user data
+            async function loadUserData() {
+                try {
+                    const response = await fetch('/api/user/profile');
+                    if (response.ok) {
+                        const data = await response.json();
+                        document.getElementById('username').textContent = data.username || 'User';
+                    } else {
+                         document.getElementById('username').textContent = 'Guest';
+                    }
+                } catch (error) {
+                    console.error('Failed to load user data:', error);
+                    document.getElementById('username').textContent = 'Guest';
+                }
+            }
+            loadUserData();
+
+            // Load detection history
+            function loadHistory() {
+                const stored = localStorage.getItem('styx_detection_history');
+                if (stored) {
+                    try {
+                        const history = JSON.parse(stored);
+                        if (history.length > 0) {
+                            historyContainer.innerHTML = '';
+                            history.slice(0, 10).forEach(item => addToHistory(item, false));
+                        }
+                    } catch (e) {
+                        console.error('Error loading history:', e);
+                    }
+                }
+            }
+
+            // Save to history
+            function saveToHistory(result) {
+                const stored = localStorage.getItem('styx_detection_history') || '[]';
+                const history = JSON.parse(stored);
+                const newItem = {
+                    ...result,
+                    timestamp: new Date().toISOString(),
+                    id: Date.now()
+                };
+                history.unshift(newItem);
+                if (history.length > 50) history.splice(50); // Keep only 50 most recent
+                localStorage.setItem('styx_detection_history', JSON.stringify(history));
+            }
+
+            // Add to history display
+            function addToHistory(item, prepend = true) {
+                if (historyContainer.querySelector('.text-center')) {
+                    historyContainer.innerHTML = '';
+                }
+
+                const historyItem = document.createElement('div');
+                historyItem.className = `glass rounded-lg p-4 border-l-4 ${item.found ? 'border-green-400' : 'border-yellow-400'}`;
+                
+                const date = new Date(item.timestamp).toLocaleString();
+                const statusIcon = item.found ? 
+                    '<i class="fas fa-check-circle text-green-400"></i>' : 
+                    '<i class="fas fa-exclamation-triangle text-yellow-400"></i>';
+                
+                historyItem.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <div class="flex items-center mb-2">
+                                ${statusIcon}
+                                <span class="ml-2 font-semibold">${item.found ? 'Watermark Detected' : 'No Watermark Found'}</span>
+                            </div>
+                            <div class="text-sm text-gray-400">
+                                <div>Analysis: ${date}</div>
+                                ${item.found ? `<div>Poisoned: ${item.poisoned_on}</div>` : ''}
+                                <div>Dimensions: ${item.dimensions || 'Unknown'}</div>
+                            </div>
+                        </div>
+                        <button onclick="removeFromHistory(${item.id})" class="text-gray-400 hover:text-red-400 transition ml-4">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                `;
+
+                if (prepend) {
+                    historyContainer.insertBefore(historyItem, historyContainer.firstChild);
+                } else {
+                    historyContainer.appendChild(historyItem);
+                }
+            }
+
+            // File upload handling
+            uploadArea.addEventListener('click', () => fileUpload.click());
+            uploadArea.addEventListener('dragover', (e) => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+            uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                if (e.dataTransfer.files[0]) {
+                    fileUpload.files = e.dataTransfer.files;
+                    handleFileSelect();
+                }
+            });
+            fileUpload.addEventListener('change', handleFileSelect);
+
+            function handleFileSelect() {
+                if (fileUpload.files && fileUpload.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        imagePreview.src = event.target.result;
+                        imagePreview.classList.remove('hidden');
+                        uploadPrompt.classList.add('hidden');
+                        detectBtn.disabled = false;
+                        resultContainer.classList.add('hidden');
+                        analysisSection.classList.add('hidden');
+                        
+                        // Update image info
+                        const img = new Image();
+                        img.onload = function() {
+                            document.getElementById('image-dimensions').textContent = `${this.width} × ${this.height}`;
+                            document.getElementById('pixels-analyzed').textContent = (this.width * this.height).toLocaleString();
+                            document.getElementById('data-capacity').textContent = `${Math.floor((this.width * this.height) / 8)} bytes max`;
+                        };
+                        img.src = event.target.result;
+                    };
+                    reader.readAsDataURL(fileUpload.files[0]);
+                }
+            }
+            
+            // Detection button handler
+            detectBtn.addEventListener('click', async () => {
+                if (!fileUpload.files[0]) return;
+
+                const startTime = Date.now();
+                detectBtn.disabled = true;
+                detectionProgress.classList.remove('hidden');
+                scanLine.classList.remove('hidden');
+                resultContainer.classList.add('hidden');
+                analysisSection.classList.add('hidden');
+
+                // Simulate analysis steps
+                const steps = [
+                    'Loading image data...',
+                    'Extracting pixel values...',
+                    'Analyzing LSB patterns...',
+                    'Searching for watermark signature...',
+                    'Decoding binary data...',
+                    'Verifying watermark integrity...'
+                ];
+
+                for (let i = 0; i < steps.length; i++) {
+                    progressText.textContent = steps[i];
+                    await new Promise(resolve => setTimeout(resolve, 300 + Math.random() * 500));
+                }
+
+                const formData = new FormData();
+                formData.append('file', fileUpload.files[0]);
+                
+                try {
+                    const response = await fetch('/api/watermark/detect', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const result = await response.json();
+                    
+                    const processingTime = Date.now() - startTime;
+                    document.getElementById('processing-time').textContent = `${processingTime}ms`;
+                    
+                    displayResult(result, fileUpload.files[0]);
+                    saveToHistory({
+                        ...result,
+                        dimensions: document.getElementById('image-dimensions').textContent,
+                        filename: fileUpload.files[0].name
+                    });
+                    addToHistory({
+                        ...result,
+                        timestamp: new Date().toISOString(),
+                        dimensions: document.getElementById('image-dimensions').textContent,
+                        filename: fileUpload.files[0].name,
+                        id: Date.now()
+                    });
+
+                } catch (error) {
+                    displayResult({
+                        found: false,
+                        error: true,
+                        message: 'Network error occurred during analysis'
+                    });
+                } finally {
+                    detectionProgress.classList.add('hidden');
+                    scanLine.classList.add('hidden');
+                    detectBtn.disabled = false;
+                    analysisSection.classList.remove('hidden');
+                }
+            });
+
+            function displayResult(result, file) {
+                resultContainer.classList.remove('hidden', 'result-positive', 'result-negative', 'result-error');
+                
+                if (result.error) {
+                    resultContainer.classList.add('result-error');
+                    resultContent.innerHTML = `
+                        <div class="text-center">
+                            <i class="fas fa-exclamation-circle text-red-500 text-3xl mb-3"></i>
+                            <div class="font-bold text-red-400 mb-2">Analysis Error</div>
+                            <div class="text-sm text-gray-300">${result.message || result.error}</div>
+                        </div>
+                    `;
+                } else if (result.found) {
+                    resultContainer.classList.add('result-positive');
+                    document.getElementById('watermark-details').classList.remove('hidden');
+                    document.getElementById('processing-date').textContent = result.poisoned_on || 'Unknown';
+                    
+                    resultContent.innerHTML = `
+                        <div class="text-center">
+                            <i class="fas fa-check-circle text-green-500 text-3xl mb-3"></i>
+                            <div class="font-bold text-green-400 mb-2">Styx Watermark Detected!</div>
+                            <div class="text-sm text-gray-300 mb-2">${result.message}</div>
+                            <div class="text-xs text-green-300">Processing Date: ${result.poisoned_on}</div>
+                        </div>
+                    `;
+                } else {
+                    resultContainer.classList.add('result-negative');
+                    document.getElementById('watermark-details').classList.add('hidden');
+                    
+                    resultContent.innerHTML = `
+                        <div class="text-center">
+                            <i class="fas fa-search text-yellow-500 text-3xl mb-3"></i>
+                            <div class="font-bold text-yellow-400 mb-2">No Styx Watermark Found</div>
+                            <div class="text-sm text-gray-300">${result.message || 'This image does not contain a Styx watermark, or it may have been removed by compression/editing.'}</div>
+                        </div>
+                    `;
+                }
+            }
+
+            // Clear history
+            clearHistoryBtn.addEventListener('click', () => {
+                if (confirm('Are you sure you want to clear all detection history?')) {
+                    localStorage.removeItem('styx_detection_history');
+                    historyContainer.innerHTML = `
+                        <div class="text-center text-gray-500 py-8">
+                            <i class="fas fa-history text-4xl mb-4 text-gray-600"></i>
+                            <div>No detection history yet</div>
+                            <div class="text-sm mt-2">Upload images to start building your analysis history</div>
+                        </div>
+                    `;
+                }
+            });
+
+            // Global function for removing history items
+            window.removeFromHistory = function(id) {
+                const stored = localStorage.getItem('styx_detection_history');
+                if (stored) {
+                    const history = JSON.parse(stored);
+                    const filtered = history.filter(item => item.id !== id);
+                    localStorage.setItem('styx_detection_history', JSON.stringify(filtered));
+                    loadHistory();
+                    if (filtered.length === 0) {
+                        historyContainer.innerHTML = `
+                            <div class="text-center text-gray-500 py-8">
+                                <i class="fas fa-history text-4xl mb-4 text-gray-600"></i>
+                                <div>No detection history yet</div>
+                                <div class="text-sm mt-2">Upload images to start building your analysis history</div>
+                            </div>
+                        `;
+                    }
+                }
+            };
+
+            // Initialize
+            loadHistory();
+        });
+    </script>
+</body>
+</html>

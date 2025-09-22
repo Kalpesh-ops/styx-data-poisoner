@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tutorial: Legal Protection - Styx</title>
+    <link rel="icon" type="image/png" href="../logo/logoNew.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      :root { font-family: "Spline Sans", "Noto Sans", sans-serif; }
+      body { background: #111419; color: #fff; }
+      
+      /* Header/tab/button hover effects */
+      header a, header a * { transition: color .15s ease, transform .12s ease; }
+      header a:hover { color: #3b82f6; transform: translateY(-2px); }
+      
+      .tutorial-content { 
+        background: #1c1f26;
+        border: 1px solid #3d4552;
+        color: #fff;
+      }
+      .tutorial-info {
+        background: #1c1f26;
+        border: 1px solid #3d4552;
+      }
+      code {
+        background: #293845;
+        color: #3b82f6;
+        border: 1px solid #3d4552;
+      }
+      code.bg-green-100 {
+        background: #293845 !important;
+        color: #3b82f6 !important;
+        border: 1px solid #3d4552;
+        padding: 2px 6px;
+        border-radius: 4px;
+      }
+      .tutorial-content h3 { color: #fff; }
+      .tutorial-content p { color: #94a3b8; }
+      .tutorial-content ul { color: #94a3b8; }
+      strong { color: #fff; }
+      hr { border-color: #3d4552; }
+    </style>
+</head>
+<body>
+    <header class="flex items-center justify-between border-b border-solid border-b-[#29382f] px-10 py-4">
+  <a href="../index.html" class="flex items-center gap-4 text-white">
+    <div class="size-10">
+      <img src="../logo/logoNew.png" alt="Styx Logo" class="w-10 h-10 object-cover rounded-full">
+    </div>
+    <h2 class="text-white text-lg font-bold leading-tight tracking-[-0.015em]">Styx</h2>
+  </a>
+  <div class="flex flex-1 justify-center gap-8 items-center">
+    <div class="flex items-center gap-9">
+      <a href="../dashboard.html" class="text-white text-sm font-medium leading-normal relative">
+        Dashboard
+      </a>
+      <a href="../tutorials.html" class="text-white text-sm font-medium leading-normal relative">
+        Tutorials
+        <span class="absolute left-0 -bottom-2 w-full h-1 bg-[#3b82f6] rounded-full"></span>
+      </a>
+      <a href="../image_poisoning.html" class="text-white text-sm font-medium leading-normal relative">
+        Image Poison
+      </a>
+      <a href="../watermark_detection.html" class="text-white text-sm font-medium leading-normal relative">
+        Watermark Detection
+      </a>
+    </div>
+  </div>
+</header>
+
+    <main class="container mx-auto px-4 py-12">
+        <div class="max-w-4xl mx-auto">
+            <h1 class="text-4xl font-black text-white mb-2 tracking-[-0.033em]">Legal Protection & Your Data Rights</h1>
+            <p class="text-white/90 text-lg mb-8">Combine technology with legal action to fully protect your privacy.</p>
+
+            <div class="tutorial-info rounded-xl p-6 mb-12 flex items-center justify-between">
+                <div class="flex items-center space-x-4 text-[#3b82f6]">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <span>Duration: <strong>25 Mins</strong></span>
+                </div>
+                <div class="flex items-center space-x-4 text-[#3b82f6]">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                    <span>Difficulty: <strong>Intermediate</strong></span>
+                </div>
+            </div>
+
+            <div class="tutorial-content rounded-xl p-8 space-y-8">
+                <div>
+                    <h3 class="text-2xl font-bold text-white mb-3">Step 1: Poisoning is Not Deletion</h3>
+                    <p class="text-[#94a3b8] leading-relaxed">
+                        It's crucial to understand that Styx <span class="font-bold text-white">obfuscates</span> your data profile, but it does not <span class="font-bold text-white">delete</span> the data that companies have already collected. Our tool makes future data collection worthless, but you still have the legal right to demand the deletion of past data.
+                    </p>
+                </div>
+                
+                <hr>
+
+                <div>
+                    <h3 class="text-2xl font-bold text-white mb-3">Step 2: Know Your Rights (GDPR, CCPA, etc.)</h3>
+                    <p class="text-[#94a3b8] leading-relaxed">
+                        Laws like the General Data Protection Regulation (GDPR) in Europe and the California Consumer Privacy Act (CCPA) give you powerful rights. These include:
+                        <ul class="list-disc list-inside mt-4 text-[#94a3b8] space-y-2">
+                            <li><strong class="text-white">The Right to Access:</strong> You can demand a copy of all the data a company holds on you.</li>
+                            <li><strong class="text-white">The Right to Deletion:</strong> You can demand that they erase your personal data.</li>
+                            <li><strong class="text-white">The Right to Rectification:</strong> You can demand they correct inaccurate information.</li>
+                        </ul>
+                    </p>
+                </div>
+
+                <hr>
+
+                <div>
+                    <h3 class="text-2xl font-bold text-white mb-3">Step 3: How to File a Data Request</h3>
+                     <p class="text-[#94a3b8] leading-relaxed">
+                       Most major companies have a dedicated portal in their privacy settings for submitting a Data Subject Access Request (DSAR). When filing a request, be polite but firm. You can use a simple template:
+                    </p>
+                    <div class="mt-4 p-4 bg-[#293845] border-l-4 border-[#3b82f6]">
+                        <p class="font-mono text-sm text-[#94a3b8]">"To Whom It May Concern,<br><br>Pursuant to my rights under [GDPR/CCPA], I hereby request a copy of all personal data you hold about me. Additionally, I request the deletion of my personal data from your systems.<br><br>My account information is as follows: [Your Name, Email, Account ID].<br><br>Please confirm receipt of this request and inform me of the next steps.<br><br>Sincerely,<br>[Your Name]"</p>
+                    </div>
+                </div>
+
+                <hr>
+                
+                <div>
+                    <h3 class="text-2xl font-bold text-white mb-3">Step 4: Using Your Poisoning Log</h3>
+                    <p class="text-[#94a3b8] leading-relaxed">
+                        The <code class="bg-blue-100 text-blue-700 font-mono p-1 rounded">Poisoning Log</code> (available via a Quick Action) can be a useful tool. While not legal proof, a log showing a high volume of activity on a specific platform can help you justify your data access or deletion request by demonstrating the sheer volume of data being collected about you.
+                    </p>
+                </div>
+            </div>
+
+            <div class="mt-12 text-center">
+                <a href="../dashboard.html" class="bg-[#3b82f6] hover:bg-[#2563eb] text-[#111419] font-bold py-3 px-8 rounded-lg transition">
+                    I'm Empowered! Return to Dashboard &larr;
+                </a>
+            </div>
+        </div>
+    </main>
+
+</body>
+</html>

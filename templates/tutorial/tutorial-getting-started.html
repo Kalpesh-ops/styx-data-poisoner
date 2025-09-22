@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tutorial: Getting Started - Styx</title>
+    <link rel="icon" type="image/png" href="../logo/logoNew.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      :root { font-family: "Spline Sans", "Noto Sans", sans-serif; }
+      body { background: #111419; color: #fff; }
+
+      /* Header/tab/button hover effects */
+      header a, header a * { transition: color .15s ease, transform .12s ease; }
+      header a:hover { color: #3b82f6; transform: translateY(-2px); }
+      button, .btn { transition: all .15s ease; }
+      button:hover { filter: brightness(1.05); transform: translateY(-2px); }
+
+      /* Card styling */
+      .tutorial-card {
+        background: #1c2620;
+        border: 1px solid #3d4552;
+        transition: all .15s ease;
+      }
+      .tutorial-card:hover {
+        border-color: #3b82f6;
+        transform: translateY(-6px);
+        box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+      }
+
+      .muted { color: #94a3b8; }
+      .tutorial-content { 
+        background: #1c1f26;
+        border: 1px solid #3d4552;
+        color: #fff;
+      }
+      .tutorial-info {
+        background: #1c1f26;
+        border: 1px solid #3d4552;
+      }
+      hr { border-color: #3d4552; }
+
+      .tutorial-content h3 { color: #fff; }
+      .tutorial-content p { color: #94a3b8; }
+      code {
+        background: #293845 !important;
+        color: #3b82f6 !important;
+        border: 1px solid #3d4552;
+        padding: 2px 6px;
+        border-radius: 4px;
+      }
+      strong { color: #fff; }
+    </style>
+</head>
+<body>
+    <header class="flex items-center justify-between border-b border-solid border-b-[#29382f] px-10 py-4">
+      <a href="../index.html" class="flex items-center gap-4 text-white">
+        <div class="size-10">
+          <img src="../logo/logoNew.png" alt="Styx Logo" class="w-10 h-10 object-cover rounded-full">
+        </div>
+        <h2 class="text-white text-lg font-bold leading-tight tracking-[-0.015em]">Styx</h2>
+      </a>
+      <div class="flex flex-1 justify-center gap-8 items-center">
+        <div class="flex items-center gap-9">
+          <a href="../dashboard.html" class="text-white text-sm font-medium leading-normal relative">
+            Dashboard
+          </a>
+          <a href="../tutorials.html" class="text-white text-sm font-medium leading-normal relative">
+            Tutorials
+            <span class="absolute left-0 -bottom-2 w-full h-1 bg-[#3b82f6] rounded-full"></span>
+          </a>
+          <a href="../image_poisoning.html" class="text-white text-sm font-medium leading-normal relative">
+            Image Poison
+          </a>
+          <a href="../watermark_detection.html" class="text-white text-sm font-medium leading-normal relative">
+            Watermark Detection
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-12">
+        <div class="max-w-4xl mx-auto">
+            <h1 class="text-4xl font-black text-white mb-2 tracking-[-0.033em]">Getting Started with Data Poisoning</h1>
+            <p class="text-white/90 text-lg mb-8">Learn the fundamentals of how Styx protects your digital identity.</p>
+
+            <div class="tutorial-info rounded-xl p-6 mb-12 flex items-center justify-between">
+                <div class="flex items-center space-x-4 text-[#3b82f6]">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <span class="text-white">Duration: <strong>15 Mins</strong></span>
+                </div>
+                <div class="flex items-center space-x-4 text-[#3b82f6]">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                    </svg>
+                    <span class="text-white">Difficulty: <strong>Beginner</strong></span>
+                </div>
+            </div>
+
+            <div class="tutorial-content rounded-xl p-8 space-y-8">
+                <div>
+                    <h3 class="text-2xl font-bold text-white mb-3">Step 1: What is Data Poisoning?</h3>
+                    <p class="text-[#9eb7a8] leading-relaxed">
+                        Think of your online activity as a radio signal that trackers are listening to. Data poisoning doesn't try to block the signal; instead, it adds massive amounts of static and fake signals. Trackers can't tell the difference between the real "you" and the fake data we inject. Over time, their profile of you becomes useless, garbled noise. That's our goal: to make their data so chaotic it's worthless.
+                    </p>
+                </div>
+                
+                <hr>
+
+                <div>
+                    <h3 class="text-2xl font-bold text-white mb-3">Step 2: Understanding Your Dashboard</h3>
+                    <p class="text-[#94a3b8] leading-relaxed">
+                        Your dashboard is your command center. The most important metric is the <code class="bg-purple-100 text-purple-700 font-mono p-1 rounded">CHAOS SCORE</code>. A higher score means we are successfully confusing trackers. You'll also see widgets for your <code class="bg-blue-100 text-blue-700 font-mono p-1 rounded">Adaptive Persona</code> (the fake "you") and the <code class="bg-blue-100 text-blue-700 font-mono p-1 rounded">Swarm Network</code> (our collective defense system).
+                    </p>
+                </div>
+
+                <hr>
+
+                <div>
+                    <h3 class="text-2xl font-bold text-white mb-3">Step 3: Meet Your AI Persona</h3>
+                    <p class="text-[#9eb7a8] leading-relaxed">
+                        Styx creates a fake digital twin—your <strong>Adaptive Persona</strong>. This AI-powered persona performs fake searches, browses fake interests, and generates online activity that doesn't match yours. The "Adaptive Persona AI" widget on your dashboard shows you who your persona is and what it's doing in real-time. It's constantly changing to stay one step ahead of trackers.
+                    </p>
+                </div>
+
+                <hr>
+
+                <div>
+                    <h3 class="text-2xl font-bold text-white mb-3">Step 4: Your First Action</h3>
+                    <p class="text-[#9eb7a8] leading-relaxed">
+                        Your protection is enabled by default. The best first action is to simply watch how the dashboard changes after a day of normal internet use. Notice how the <code class="bg-purple-100 text-purple-700 font-mono p-1 rounded">CHAOS SCORE</code> slowly climbs and the "Poison Payloads Deployed" number increases. This means the system is working for you in the background.
+                    </p>
+                </div>
+            </div>
+
+            <div class="mt-12 text-center">
+                <a href="tutorial-advanced_tactics.html" class="bg-[#3b82f6] hover:bg-[#2563eb] text-[#111419] font-bold py-3 px-8 rounded-lg transition">
+                    Great! Continue to Advanced Tactics &rarr;
+                </a>
+            </div>
+        </div>
+    </main>
+
+</body>
+</html>

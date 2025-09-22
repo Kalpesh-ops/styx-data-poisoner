@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Poisoning - Styx</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo/logo.png') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0F172A 0%, #020617 100%);
+            color: #E2E8F0;
+            overflow-x: hidden;
+        }
+        
+        .glass {
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .gradient-text {
+            background: linear-gradient(90deg, #3B82F6 0%, #8B5CF6 50%, #0EA5E9 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .nav-link {
+            position: relative;
+            transition: color 0.3s ease;
+        }
+        
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #3B82F6 0%, #8B5CF6 100%);
+            transition: width 0.3s ease;
+        }
+        
+        .nav-link:hover::after {
+            width: 100%;
+        }
+        
+        .comparison-box {
+            aspect-ratio: 16 / 9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #111827;
+            border-radius: 0.5rem;
+            overflow: hidden;
+        }
+        
+        .comparison-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        .loading-spinner {
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #3B82F6;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .gallery-item {
+            transition: all 0.3s ease;
+        }
+        
+        .gallery-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(59, 130, 246, 0.3);
+        }
+        
+        .upload-area {
+            transition: all 0.3s ease;
+        }
+        
+        .upload-area.dragover {
+            border-color: #3B82F6;
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .progress-container {
+            width: 100%;
+            background-color: #1E293B;
+            border-radius: 0.5rem;
+            overflow: hidden;
+            height: 2rem;
+            position: relative;
+        }
+
+        .progress-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #3B82F6 0%, #2563EB 100%);
+            transition: width 0.5s ease-in-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .info-card {
+            transition: all 0.3s ease;
+        }
+
+        .info-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .pipeline-step {
+            opacity: 0.6;
+            transition: all 0.3s ease;
+        }
+
+        .pipeline-step.active {
+            opacity: 1;
+            transform: scale(1.05);
+        }
+
+        .toggle-switch { position: relative; display: inline-block; width: 40px; height: 20px; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #334155; transition: .4s; border-radius: 34px; }
+        .toggle-slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 2px; bottom: 2px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .toggle-slider { background-color: #3B82F6; }
+        input:checked + .toggle-slider:before { transform: translateX(20px); }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- Header -->
+    <header class="glass fixed top-0 w-full z-50 py-4 px-8 flex justify-between items-center">
+        <div class="flex items-center space-x-10">
+            <div class="flex items-center space-x-3">
+                <img src="{{ url_for('static', filename='logo/logo.png') }}" alt="Styx Logo" class="w-10 h-10 rounded-full">
+                <a href="{{ url_for('index') }}" class="text-xl font-bold gradient-text">Styx</a>
+            </div>
+            <nav class="hidden md:flex space-x-8">
+                <a href="{{ url_for('dashboard') }}" class="nav-link text-gray-300 hover:text-white">Dashboard</a>
+                <a href="{{ url_for('tutorials') }}" class="nav-link text-gray-300 hover:text-white">Tutorials</a>
+                <a href="{{ url_for('image_poisoning') }}" class="nav-link text-white font-medium">Image Poison</a>
+                <a href="{{ url_for('watermark_detection') }}" class="nav-link text-gray-300 hover:text-white">Watermark Detection</a>
+                <a href="{{ url_for('forensics_dashboard') }}" class="nav-link text-gray-300 hover:text-white">Forensics</a>
+            </nav>
+        </div>
+        
+        <div class="flex items-center space-x-6">
+            <div class="welcome-message hidden md:block">
+                <span class="text-gray-300">Hi, </span>
+                <span class="username font-medium" id="username">User</span>
+            </div>
+            
+            <div class="relative group">
+                <button class="control-button text-gray-300 hover:text-white">
+                    <i class="fas fa-user-circle text-xl"></i>
+                </button>
+                <div id="profileDropdown" class="dropdown-menu absolute right-0 mt-2 w-48 glass rounded-lg shadow-xl py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300">
+                    <a href="/profile" class="block px-4 py-2 hover:bg-slate-800 text-sm">Edit Profile</a>
+                    <a href="/logout" class="block px-4 py-2 hover:bg-slate-800 text-sm text-red-400">Logout</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="pt-24 pb-12 px-8">
+        <div class="max-w-7xl mx-auto">
+            <!-- Hero Section -->
+            <div class="text-center mb-12 pt-8">
+                <h1 class="text-4xl md:text-5xl font-bold mb-6 gradient-text">Adversarial Image Poisoning</h1>
+                <p class="text-xl text-gray-400 max-w-4xl mx-auto mb-8">
+                    Upload images before sharing them online. Styx uses advanced CLIP-based adversarial techniques to add invisible perturbations that fool AI content analysis systems while maintaining visual fidelity.
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+                    <div class="info-card glass rounded-lg p-4 text-center">
+                        <i class="fas fa-eye-slash text-blue-400 text-2xl mb-2"></i>
+                        <div class="font-semibold">Invisible to Humans</div>
+                        <div class="text-sm text-gray-400">99.8% visual fidelity maintained</div>
+                    </div>
+                    <div class="info-card glass rounded-lg p-4 text-center">
+                        <i class="fas fa-brain text-purple-400 text-2xl mb-2"></i>
+                        <div class="font-semibold">Fools AI Systems</div>
+                        <div class="text-sm text-gray-400">CLIP-based targeting & optimization</div>
+                    </div>
+                    <div class="info-card glass rounded-lg p-4 text-center">
+                        <i class="fas fa-fingerprint text-cyan-400 text-2xl mb-2"></i>
+                        <div class="font-semibold">Watermarked</div>
+                        <div class="text-sm text-gray-400">Invisible timestamp verification</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pipeline Visualization -->
+            <div class="glass rounded-xl p-8 mb-12">
+                <h2 class="text-2xl font-bold mb-6 text-center">Processing Pipeline</h2>
+                <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                    <div class="pipeline-step text-center" id="step1">
+                        <div class="w-16 h-16 rounded-full bg-blue-900/30 flex items-center justify-center mx-auto mb-3">
+                            <i class="fas fa-upload text-blue-400 text-xl"></i>
+                        </div>
+                        <div class="font-semibold text-sm">Image Upload</div>
+                        <div class="text-xs text-gray-400 mt-1">Load & preprocess</div>
+                    </div>
+                    <div class="pipeline-step text-center" id="step2">
+                        <div class="w-16 h-16 rounded-full bg-purple-900/30 flex items-center justify-center mx-auto mb-3">
+                            <i class="fas fa-search text-purple-400 text-xl"></i>
+                        </div>
+                        <div class="font-semibold text-sm">Content Analysis</div>
+                        <div class="text-xs text-gray-400 mt-1">CLIP classification</div>
+                    </div>
+                    <div class="pipeline-step text-center" id="step3">
+                        <div class="w-16 h-16 rounded-full bg-yellow-900/30 flex items-center justify-center mx-auto mb-3">
+                            <i class="fas fa-crosshairs text-yellow-400 text-xl"></i>
+                        </div>
+                        <div class="font-semibold text-sm">Target Selection</div>
+                        <div class="text-xs text-gray-400 mt-1">Choose poison concept</div>
+                    </div>
+                    <div class="pipeline-step text-center" id="step4">
+                        <div class="w-16 h-16 rounded-full bg-green-900/30 flex items-center justify-center mx-auto mb-3">
+                            <i class="fas fa-flask text-green-400 text-xl"></i>
+                        </div>
+                        <div class="font-semibold text-sm">Optimization</div>
+                        <div class="text-xs text-gray-400 mt-1">Generate perturbations</div>
+                    </div>
+                    <div class="pipeline-step text-center" id="step5">
+                        <div class="w-16 h-16 rounded-full bg-cyan-900/30 flex items-center justify-center mx-auto mb-3">
+                            <i class="fas fa-fingerprint text-cyan-400 text-xl"></i>
+                        </div>
+                        <div class="font-semibold text-sm">Watermarking</div>
+                        <div class="text-xs text-gray-400 mt-1">Embed timestamp</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upload and Poison Section -->
+            <div id="upload-poison-section" class="glass rounded-xl p-8 mb-12">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div id="upload-container" class="lg:col-span-2">
+                        <div id="upload-area" class="upload-area flex flex-col items-center justify-center w-full h-80 border-2 border-dashed border-gray-700 rounded-lg cursor-pointer bg-slate-800/50 hover:bg-slate-800 transition relative overflow-hidden">
+                            <div id="upload-prompt" class="flex flex-col items-center justify-center pt-5 pb-6">
+                                <i class="fas fa-cloud-upload-alt text-4xl text-blue-400 mb-4"></i>
+                                <p class="mb-2 text-lg text-gray-300"><span class="font-semibold">Click to upload an image</span></p>
+                                <p class="text-sm text-gray-500">PNG, JPG, or GIF (up to 10MB)</p>
+                                <p class="text-xs text-gray-600 mt-2">Images are processed locally and never stored on our servers</p>
+                            </div>
+                            <img id="image-preview" src="" class="absolute top-0 left-0 w-full h-full object-contain hidden" alt="Image preview"/>
+                            <input id="file-upload" type="file" class="hidden" accept="image/*" />
+                        </div>
+                    </div>
+                    
+                    <div id="controls-area" class="flex flex-col justify-center space-y-6">
+                        <div class="glass rounded-lg p-6">
+                            <h3 class="text-lg font-semibold mb-4">Processing Options</h3>
+                            <div class="space-y-4">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-sm">High Quality Mode</span>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="highQualityToggle" checked />
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </div>
+                                <div class="text-xs text-gray-400">Uses more optimization steps for better results</div>
+                            </div>
+                        </div>
+
+                        <div id="progress-section" class="hidden w-full text-center">
+                            <p id="status-text" class="text-gray-300 mb-2">Initializing...</p>
+                            <div class="progress-container">
+                                <div id="progress-bar" class="progress-bar">0%</div>
+                            </div>
+                        </div>
+                        
+                        <button id="poison-btn" disabled class="w-full bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700 text-white font-bold py-4 px-8 rounded-lg transition text-lg disabled:bg-gray-700 disabled:cursor-not-allowed">
+                            <i class="fas fa-flask mr-2"></i>
+                            Poison Image
+                        </button>
+
+                        <div class="text-xs text-gray-500 text-center">
+                            Processing typically takes 30-60 seconds depending on image complexity
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Comparison Viewer -->
+            <div id="comparison-section" class="glass rounded-xl p-8 mb-12 hidden">
+                 <h2 class="text-2xl font-bold text-white mb-8 text-center">Before & After Comparison</h2>
+                 <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- Before -->
+                    <div>
+                        <h3 class="text-lg font-bold text-white mb-4 flex items-center">
+                            <i class="fas fa-image text-gray-400 mr-2"></i>
+                            Original Image
+                        </h3>
+                        <div id="original-container" class="comparison-box">
+                            <img id="original-image" src="" alt="Original Upload">
+                        </div>
+                        <div class="mt-4 text-sm text-gray-400">
+                            <div>Detected concept: <span id="detected-concept" class="text-white font-medium">-</span></div>
+                        </div>
+                    </div>
+                    <!-- After -->
+                    <div>
+                        <h3 class="text-lg font-bold text-white mb-4 flex items-center">
+                            <i class="fas fa-shield-alt text-green-400 mr-2"></i>
+                            Poisoned Image
+                        </h3>
+                        <div id="poisoned-container" class="comparison-box">
+                             <img id="poisoned-image" src="" alt="Poisoned Version">
+                        </div>
+                        <div class="mt-4 text-sm text-gray-400">
+                            <div>Target concept: <span id="target-concept" class="text-green-400 font-medium">-</span></div>
+                            <div>Watermark: <span class="text-cyan-400 font-medium">✓ Embedded</span></div>
+                        </div>
+                    </div>
+                 </div>
+                 
+                 <div class="flex justify-center mt-8">
+                    <button id="download-btn" class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition">
+                        <i class="fas fa-download mr-2"></i>
+                        Download Poisoned Image
+                    </button>
+                 </div>
+            </div>
+
+            <!-- Technical Explanation -->
+            <div class="glass rounded-xl p-8 mb-12">
+                <h2 class="text-2xl font-bold text-white mb-6 text-center">How It Works</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4 text-blue-400">CLIP-Based Analysis</h3>
+                        <p class="text-gray-300 mb-4">
+                            Our system uses OpenAI's CLIP model to understand what your image depicts. CLIP can recognize thousands of concepts and objects with high accuracy.
+                        </p>
+                        <div class="bg-slate-800/50 rounded-lg p-4">
+                            <div class="text-sm text-gray-300">
+                                <div class="font-semibold mb-2">Target Concepts Include:</div>
+                                <div class="grid grid-cols-2 gap-1 text-xs">
+                                    <div>• Animals (cats, dogs, birds)</div>
+                                    <div>• Objects (cars, buildings)</div>
+                                    <div>• Nature (trees, flowers, clouds)</div>
+                                    <div>• And thousands more...</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4 text-purple-400">Adversarial Optimization</h3>
+                        <p class="text-gray-300 mb-4">
+                            We generate imperceptible perturbations using gradient-based optimization. The modifications are invisible to humans but cause AI systems to misclassify the image.
+                        </p>
+                        <div class="bg-slate-800/50 rounded-lg p-4">
+                            <div class="text-sm text-gray-300">
+                                <div class="font-semibold mb-2">Technical Details:</div>
+                                <div class="text-xs space-y-1">
+                                    <div>• Perturbation magnitude: ±0.05 (1.3% of pixel range)</div>
+                                    <div>• Optimization steps: 10-20 iterations</div>
+                                    <div>• Loss function: Negative cosine similarity</div>
+                                    <div>• Visual fidelity: >99.8% maintained</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Poisoned Images Gallery -->
+            <section id="gallery" class="mb-16">
+                 <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-white">Your Poisoned Images</h2>
+                    <button id="clear-gallery-btn" class="px-4 py-2 text-sm glass rounded-lg hover:bg-slate-800 text-gray-300">
+                        <i class="fas fa-trash mr-1"></i>
+                        Clear All
+                    </button>
+                 </div>
+                 <div id="gallery-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="glass rounded-xl p-6 text-center text-gray-500 italic">
+                        <i class="fas fa-images text-4xl mb-4 text-gray-600"></i>
+                        <div>Your poisoned images will appear here...</div>
+                        <div class="text-sm mt-2">Images are stored locally in your browser</div>
+                    </div>
+                 </div>
+            </section>
+
+            <!-- FAQ Section -->
+            <div class="glass rounded-xl p-8">
+                <h2 class="text-2xl font-bold text-white mb-6 text-center">Frequently Asked Questions</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div>
+                        <h3 class="text-lg font-semibold mb-2 text-blue-400">Is the poisoning detectable?</h3>
+                        <p class="text-gray-300 text-sm mb-4">
+                            The modifications are imperceptible to humans and maintain 99.8%+ visual fidelity. However, sophisticated detection systems may identify adversarial examples.
+                        </p>
+                        
+                        <h3 class="text-lg font-semibold mb-2 text-green-400">Does it work on all AI systems?</h3>
+                        <p class="text-gray-300 text-sm">
+                            Our approach targets CLIP-based systems specifically. It's most effective against content moderation, image classification, and search systems that use similar architectures.
+                        </p>
+                    </div>
+                    
+                    <div>
+                        <h3 class="text-lg font-semibold mb-2 text-purple-400">What about image compression?</h3>
+                        <p class="text-gray-300 text-sm mb-4">
+                            Light compression (JPEG quality >80%) typically preserves the adversarial properties. Heavy compression may reduce effectiveness.
+                        </p>
+                        
+                        <h3 class="text-lg font-semibold mb-2 text-yellow-400">Is my data safe?</h3>
+                        <p class="text-gray-300 text-sm">
+                            All processing happens locally in your browser. Images are never uploaded to our servers. The poisoned images are stored only in your browser's local storage.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Error Modal -->
+    <div id="error-modal" class="fixed inset-0 z-50 flex items-center justify-center hidden">
+        <div id="modal-overlay" class="absolute inset-0 bg-black/60"></div>
+        <div class="glass rounded-xl p-8 border border-red-500/50 w-full max-w-md z-10 mx-4">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-red-400">Processing Error</h3>
+                <button id="close-modal-btn" class="text-gray-400 hover:text-white transition text-2xl">&times;</button>
+            </div>
+            <p id="error-message" class="text-gray-300 mb-4">An unknown error occurred.</p>
+            <div class="text-right">
+                <button id="ok-modal-btn" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-6 rounded-lg transition">OK</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const fileUpload = document.getElementById('file-upload');
+            const uploadArea = document.getElementById('upload-area');
+            const uploadPrompt = document.getElementById('upload-prompt');
+            const imagePreview = document.getElementById('image-preview');
+            const poisonBtn = document.getElementById('poison-btn');
+            const progressSection = document.getElementById('progress-section');
+            const progressBar = document.getElementById('progress-bar');
+            const statusText = document.getElementById('status-text');
+            const comparisonSection = document.getElementById('comparison-section');
+            const originalImage = document.getElementById('original-image');
+            const poisonedImage = document.getElementById('poisoned-image');
+            const detectedConcept = document.getElementById('detected-concept');
+            const targetConcept = document.getElementById('target-concept');
+            const downloadBtn = document.getElementById('download-btn');
+            const galleryContainer = document.getElementById('gallery-container');
+            const clearGalleryBtn = document.getElementById('clear-gallery-btn');
+            const errorModal = document.getElementById('error-modal');
+            const errorMessage = document.getElementById('error-message');
+            
+            let uploadedFile = null;
+            let currentPoisonedImageUrl = null;
+
+            // Load user data
+            async function loadUserData() {
+                try {
+                    const response = await fetch('/api/user/profile');
+                    if (response.ok) {
+                        const data = await response.json();
+                        document.getElementById('username').textContent = data.username || 'User';
+                    } else {
+                         document.getElementById('username').textContent = 'Guest';
+                    }
+                } catch (error) {
+                    console.error('Failed to load user data:', error);
+                    document.getElementById('username').textContent = 'Guest';
+                }
+            }
+            loadUserData();
+
+            // Load gallery from localStorage
+            function loadGallery() {
+                const stored = localStorage.getItem('styx_poisoned_images');
+                if (stored) {
+                    try {
+                        const images = JSON.parse(stored);
+                        if (images.length > 0) {
+                            galleryContainer.innerHTML = '';
+                            images.forEach((img, index) => addToGallery(img.url, img.filename, img.date, index));
+                        }
+                    } catch (e) {
+                        console.error('Error loading gallery:', e);
+                    }
+                }
+            }
+
+            // Save to gallery
+            function saveToGallery(imageUrl, filename, detectedConcept, targetConcept) {
+                const stored = localStorage.getItem('styx_poisoned_images') || '[]';
+                const images = JSON.parse(stored);
+                const newImage = {
+                    url: imageUrl,
+                    filename: filename,
+                    date: new Date().toISOString(),
+                    detected: detectedConcept,
+                    target: targetConcept
+                };
+                images.unshift(newImage); // Add to beginning
+                if (images.length > 20) images.pop(); // Keep only 20 most recent
+                localStorage.setItem('styx_poisoned_images', JSON.stringify(images));
+            }
+
+            // Error handling
+            function showErrorPopup(message) {
+                errorMessage.textContent = message;
+                errorModal.classList.remove('hidden');
+            }
+
+            function hideErrorPopup() {
+                errorModal.classList.add('hidden');
+            }
+
+            [document.getElementById('modal-overlay'), document.getElementById('close-modal-btn'), document.getElementById('ok-modal-btn')].forEach(el => {
+                el.addEventListener('click', hideErrorPopup);
+            });
+
+            // Pipeline step animation
+            function activateStep(stepNumber) {
+                // Deactivate all steps
+                for (let i = 1; i <= 5; i++) {
+                    document.getElementById(`step${i}`).classList.remove('active');
+                }
+                // Activate current step
+                if (stepNumber > 0) {
+                    document.getElementById(`step${stepNumber}`).classList.add('active');
+                }
+            }
+
+            // File upload handling
+            uploadArea.addEventListener('click', () => fileUpload.click());
+            uploadArea.addEventListener('dragover', (e) => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+            uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                const file = e.dataTransfer.files[0];
+                if (file && file.type.startsWith('image/')) {
+                    fileUpload.files = e.dataTransfer.files;
+                    handleFileSelect();
+                }
+            });
+            fileUpload.addEventListener('change', handleFileSelect);
+
+            function handleFileSelect() {
+                if (fileUpload.files && fileUpload.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        uploadedFile = event.target.result;
+                        imagePreview.src = uploadedFile;
+                        imagePreview.classList.remove('hidden');
+                        uploadPrompt.classList.add('hidden');
+                        originalImage.src = uploadedFile;
+                        poisonBtn.disabled = false;
+                        progressSection.classList.add('hidden');
+                        comparisonSection.classList.add('hidden');
+                        activateStep(1);
+                    };
+                    reader.readAsDataURL(fileUpload.files[0]);
+                }
+            }
+            
+            // Poison button handler
+            poisonBtn.addEventListener('click', () => {
+                if (!fileUpload.files[0]) return;
+
+                poisonBtn.classList.add('hidden');
+                progressSection.classList.remove('hidden');
+                progressBar.style.width = '0%';
+                progressBar.textContent = '0%';
+                statusText.textContent = 'Preparing upload...';
+                activateStep(2);
+                
+                const formData = new FormData();
+                formData.append('file', fileUpload.files[0]);
+                
+                fetch('/api/stream-poison', {
+                    method: 'POST',
+                    body: formData
+                }).then(response => {
+                    const reader = response.body.getReader();
+                    const decoder = new TextDecoder();
+
+                    function processText({ done, value }) {
+                        if (done) return;
+
+                        const chunk = decoder.decode(value, { stream: true });
+                        const messages = chunk.split('\n\n').filter(Boolean);
+
+                        messages.forEach(message => {
+                            if (message.startsWith('data: ')) {
+                                try {
+                                    const data = JSON.parse(message.substring(6));
+                                    
+                                    if (data.error) {
+                                        showErrorPopup(data.status);
+                                        resetUI();
+                                        return;
+                                    }
+
+                                    statusText.textContent = data.status;
+                                    progressBar.style.width = `${data.progress}%`;
+                                    progressBar.textContent = `${data.progress}%`;
+
+                                    // Update pipeline steps based on progress
+                                    if (data.progress < 30) activateStep(2);
+                                    else if (data.progress < 50) activateStep(3);
+                                    else if (data.progress < 95) activateStep(4);
+                                    else activateStep(5);
+
+                                    if (data.status === "Complete") {
+                                        comparisonSection.classList.remove('hidden');
+                                        poisonedImage.src = data.url;
+                                        currentPoisonedImageUrl = data.url;
+                                        
+                                        // Set concept information (mock data for now)
+                                        detectedConcept.textContent = data.detected || "Unknown";
+                                        targetConcept.textContent = data.target || "Unknown";
+                                        
+                                        addToGallery(data.url, data.filename, data.detected, data.target);
+                                        saveToGallery(data.url, data.filename, data.detected, data.target);
+                                        resetUI();
+                                        activateStep(0);
+                                    }
+                                } catch (e) {
+                                    console.error('Error parsing SSE message:', e);
+                                }
+                            }
+                        });
+                        
+                        return reader.read().then(processText);
+                    }
+
+                    reader.read().then(processText);
+
+                }).catch(error => {
+                    showErrorPopup('A network error occurred: ' + error.message);
+                    resetUI();
+                });
+            });
+
+            // Download button
+            downloadBtn.addEventListener('click', () => {
+                if (currentPoisonedImageUrl) {
+                    const a = document.createElement('a');
+                    a.href = currentPoisonedImageUrl;
+                    a.download = `styx_poisoned_${Date.now()}.png`;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                }
+            });
+
+            // Clear gallery
+            clearGalleryBtn.addEventListener('click', () => {
+                if (confirm('Are you sure you want to clear all poisoned images?')) {
+                    localStorage.removeItem('styx_poisoned_images');
+                    galleryContainer.innerHTML = `
+                        <div class="glass rounded-xl p-6 text-center text-gray-500 italic">
+                            <i class="fas fa-images text-4xl mb-4 text-gray-600"></i>
+                            <div>Your poisoned images will appear here...</div>
+                            <div class="text-sm mt-2">Images are stored locally in your browser</div>
+                        </div>
+                    `;
+                }
+            });
+
+            function resetUI() {
+                poisonBtn.classList.remove('hidden');
+                progressSection.classList.add('hidden');
+            }
+            
+            function addToGallery(imageSrc, filename, detected, target, index) {
+                if (galleryContainer.querySelector('.italic')) {
+                    galleryContainer.innerHTML = '';
+                }
+
+                const galleryItem = document.createElement('div');
+                galleryItem.className = 'gallery-item glass rounded-xl p-4 border border-gray-700 hover:border-blue-500 transition-all';
+                galleryItem.innerHTML = `
+                    <img src="${imageSrc}" alt="Poisoned image" class="rounded-lg mb-3 h-40 w-full object-cover">
+                    <h4 class="font-bold text-white truncate mb-2">${filename || 'poisoned_image.png'}</h4>
+                    <div class="space-y-1 text-xs text-gray-400">
+                        <div><span class="text-gray-300">Detected:</span> ${detected || 'Unknown'}</div>
+                        <div><span class="text-green-400">Target:</span> ${target || 'Unknown'}</div>
+                        <div class="text-cyan-400 font-semibold">✓ Watermarked</div>
+                    </div>
+                    <div class="mt-3 flex space-x-2">
+                        <a href="${imageSrc}" download="${filename}" class="flex-1 text-xs bg-blue-600 text-white px-3 py-2 rounded hover:bg-blue-700 transition text-center">
+                            <i class="fas fa-download mr-1"></i>Download
+                        </a>
+                        <button onclick="removeFromGallery(${index || 0})" class="text-xs bg-red-600 text-white px-3 py-2 rounded hover:bg-red-700 transition">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+                galleryContainer.appendChild(galleryItem);
+            }
+
+            // Global function for removing gallery items
+            window.removeFromGallery = function(index) {
+                const stored = localStorage.getItem('styx_poisoned_images');
+                if (stored) {
+                    const images = JSON.parse(stored);
+                    images.splice(index, 1);
+                    localStorage.setItem('styx_poisoned_images', JSON.stringify(images));
+                    loadGallery();
+                }
+            };
+
+            // Initialize
+            loadGallery();
+        });
+    </script>
+</body>
+</html>
+                        

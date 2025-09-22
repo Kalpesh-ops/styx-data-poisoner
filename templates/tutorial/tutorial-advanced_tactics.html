@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="icon" type="image/png" href="../logo/logoNew.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      :root { font-family: "Spline Sans", "Noto Sans", sans-serif; }
+      body { background: #111419; color: #fff; }
+      
+      /* Header/tab/button hover effects */
+      header a, header a * { transition: color .15s ease, transform .12s ease; }
+      header a:hover { color: #3b82f6; transform: translateY(-2px); }
+      
+      .tutorial-content { 
+        background: #1c1f26;
+        border: 1px solid #3d4552;
+        color: #fff;
+      }
+      .tutorial-info {
+        background: #1c1f26;
+        border: 1px solid #3d4552;
+      }
+      /* Additional fixes for dark theme */
+      .gradient-bg { 
+        background: #1c1f26;
+        border-bottom: 1px solid #3d4552;
+      }
+      
+      /* Replace inconsistent code block colors */
+      code.bg-purple-100,
+      code.bg-red-100 {
+        background: #293845 !important;
+        color: #3b82f6 !important;
+        border: 1px solid #3d4552;
+        padding: 2px 6px;
+        border-radius: 4px;
+      }
+
+      /* Fix inline code styling */
+      code {
+        background: #293845 !important;
+        color: #3b82f6 !important;
+        border: 1px solid #3d4552;
+        padding: 2px 6px;
+        border-radius: 4px;
+      }
+      .tutorial-content h3 { color: #fff; }
+      .tutorial-content p { color: #94a3b8; }
+      .tutorial-content ul { color: #94a3b8; }
+      strong { color: #fff; }
+      hr { border-color: #3d4552; }
+    </style>
+</head>
+<body>
+
+    <header class="flex items-center justify-between border-b border-solid border-b-[#29382f] px-10 py-4">
+      <a href="../index.html" class="flex items-center gap-4 text-white">
+        <div class="size-10">
+          <img src="../logo/logoNew.png" alt="Styx Logo" class="w-10 h-10 object-cover rounded-full">
+        </div>
+        <h2 class="text-white text-lg font-bold leading-tight tracking-[-0.015em]">Styx</h2>
+      </a>
+      <div class="flex flex-1 justify-center gap-8 items-center">
+        <div class="flex items-center gap-9">
+          <a href="../dashboard.html" class="text-white text-sm font-medium leading-normal relative">
+            Dashboard
+          </a>
+          <a href="../tutorials.html" class="text-white text-sm font-medium leading-normal relative">
+            Tutorials
+            <span class="absolute left-0 -bottom-2 w-full h-1 bg-[#3b82f6] rounded-full"></span>
+          </a>
+          <a href="../image_poisoning.html" class="text-white text-sm font-medium leading-normal relative">
+            Image Poison
+          </a>
+          <a href="../watermark_detection.html" class="text-white text-sm font-medium leading-normal relative">
+            Watermark Detection
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-12">
+        <div class="max-w-4xl mx-auto">
+            <h1 class="text-4xl font-black text-white mb-2 tracking-[-0.033em]">Advanced Tactics</h1>
+            <p class="text-white/90 text-lg mb-8">Unleash the full power of the Reinforcement Learning Agent and Swarm Network.</p>
+
+            <div class="tutorial-info rounded-xl p-6 mb-12">
+                <div class="flex items-center space-x-4 text-[#3b82f6]">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <span>Duration: <strong>30 Mins</strong></span>
+                </div>
+                <div class="flex items-center space-x-4 text-[#3b82f6]">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                    <span>Difficulty: <strong>Intermediate</strong></span>
+                </div>
+            </div>
+
+            <div class="tutorial-content rounded-xl p-8 space-y-8">
+                <div>
+                    <h3 class="text-2xl font-bold text-white mb-3">Step 1: The Reinforcement Learning (RL) Agent</h3>
+                    <p class="text-[#94a3b8] leading-relaxed">
+                        The RL Agent is the "brain" of your persona. It actively looks for signs that trackers are profiling you correctly (e.g., you get a highly relevant ad). When it detects this, it receives a "negative reward" and learns to change the persona's behavior to something contradictory. This constant feedback loop makes your persona smarter and more effective at poisoning over time, which is why your <code>CHAOS SCORE</code> increases.
+                    </p>
+                </div>
+                
+                <hr>
+
+                <div>
+                    <h3 class="text-2xl font-bold text-white mb-3">Step 2: Join the Swarm Network</h3>
+                    <p class="text-[#94a3b8] leading-relaxed">
+                        The <strong>Swarm Network</strong> is our most powerful feature. It's a decentralized, peer-to-peer network of all Styx users. Your device sends and receives encrypted, fake activity instructions with thousands of others. This creates a massive, global tidal wave of noise that's impossible to trace back to any single person. Your individual poisoning activity is hidden within the swarm, giving you incredible privacy and amplifying everyone's effectiveness.
+                    </p>
+                </div>
+
+                <hr>
+                
+                <div>
+                    <h3 class="text-2xl font-bold text-white mb-3">Step 3: Master Adversarial Media</h3>
+                    <p class="text-[#94a3b8] leading-relaxed">
+                        The <strong>Adversarial Media</strong> feature gives you the power to poison your images *before* you share them online. It is highly recommended to use the "Poison an Image" tool for any photo you plan to upload as a digital footprint. This action adds tiny, invisible patterns to your image that humans can't see, but they completely fool AI models. An AI might see a picture of your dog and classify it as a "car." This directly poisons the visual data models that companies use to profile your interests based on your photos.
+                    </p>
+                </div>
+
+                <hr>
+                
+                <div>
+                    <h3 class="text-2xl font-bold text-white mb-3">Step 4: Using Quick Actions</h3>
+                    <p class="text-[#94a3b8] leading-relaxed">
+                        The Quick Actions on your dashboard give you manual control. Use <code class="bg-purple-100 text-purple-700 font-mono p-1 rounded">Trigger Persona Shift</code> if you've just visited a sensitive site (like a medical forum) and want to immediately inject contradictory data. Use <code class="bg-red-100 text-red-700 font-mono p-1 rounded">Activate Max Confusion</code> to temporarily boost poisoning activity to its highest level, ideal for when you're applying for something important like a loan or insurance.
+                    </p>
+                </div>
+            </div>
+
+            <div class="mt-12 text-center">
+                <a href="tutorial-legal_protection.html" class="bg-[#3b82f6] hover:bg-[#2563eb] text-[#111419] font-bold py-3 px-8 rounded-lg transition">
+                    Understood. On to Legal Protection &rarr;
+                </a>
+            </div>
+        </div>
+    </main>
+
+</body>
+</html>

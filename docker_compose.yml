@@ -1,0 +1,31 @@
+version: '3.8'
+
+services:
+  styx-core:
+    build: .
+    ports:
+      - "5000:5000"
+      - "8080:8080"  # mitmproxy
+      - "50051:50051" # gRPC
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    environment:
+      - PYTHONUNBUFFERED=1
+      - SWARM_COORDINATOR_HOST=coordinator.styx.network
+    restart: unless-stopped
+
+  swarm-coordinator:
+    build: .
+    command: python swarm_coordinator.py
+    ports:
+      - "50052:50051"
+    volumes:
+      - ./coordinator_data:/app/data
+    restart: unless-stopped
+
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
